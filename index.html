@@ -1,0 +1,1092 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Line graph figures</title>
+<meta name="claude:search" content="A working tool for laying out a book's line graph figures on a 6 pt grid and baseline grid. You browse a grid of every figure, change type, line, grid and ink settings live, edit each series' ink and line style, save presets, and export print PDFs with spot color separations. It looks like a plain white admin console with a left sidebar, tables and thin rules.">
+<style>
+@font-face{font-family:GTA;font-weight:300;src:url(fonts/GT-America-Standard-Light.woff2) format("woff2")}
+@font-face{font-family:GTA;font-weight:400;src:url(fonts/GT-America-Standard-Regular.woff2) format("woff2")}
+@font-face{font-family:GTA;font-weight:500;src:url(fonts/GT-America-Standard-Medium.woff2) format("woff2")}
+@font-face{font-family:GTAM;font-weight:400;src:url(fonts/GT-America-Mono-Regular.woff2) format("woff2")}
+:root{color-scheme:light;--ink:#111;--mute:#6b6b6b;--rule:#e4e4e4;--hi:#f5f5f5;--acc:#0155bf}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:#fff;color:var(--ink);font:400 13px/1.45 GTA;display:grid;grid-template-columns:208px minmax(0,1fr) 340px;grid-template-rows:auto minmax(0,1fr);height:100vh;overflow:hidden}
+header{grid-column:1/-1;display:flex;align-items:center;gap:16px;padding:10px 16px;border-bottom:1px solid var(--rule);flex-wrap:wrap}
+header h1{font:500 13px/1 GTA;margin:0 12px 0 0}
+header .grp{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+nav{border-right:1px solid var(--rule);overflow:auto;padding:8px 0}
+nav a{display:flex;gap:8px;padding:5px 16px;color:var(--ink);text-decoration:none;font-size:12.5px;align-items:baseline}
+nav a span{font:400 11px GTAM;color:var(--mute);width:18px;flex:none}
+nav a:hover{background:var(--hi)}nav a.on{background:var(--hi);font-weight:500}
+nav h4,aside h4{font:500 11px/1 GTA;color:var(--mute);margin:14px 16px 6px;letter-spacing:0}
+main{overflow:auto;background:#fafafa}
+aside{border-left:1px solid var(--rule);overflow:auto;padding-bottom:40px}
+details{border-bottom:1px solid var(--rule)}
+summary{cursor:pointer;padding:10px 16px;font-weight:500;list-style:none}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";display:inline-block;width:14px;color:var(--mute);font-family:GTAM}
+details[open]>summary::before{content:"\2212"}
+table{border-collapse:collapse;width:100%}
+td,th{border-top:1px solid var(--rule);padding:4px 8px;text-align:left;vertical-align:middle;font-weight:400}
+th{color:var(--mute);font-size:11.5px}
+aside table td:first-child{padding-left:16px;color:#333}
+aside table td:last-child{padding-right:16px}
+input,select,button,textarea{font:400 12px GTA;color:var(--ink)}
+input[type=number],input[type=text],select,textarea{border:1px solid #d6d6d6;border-radius:2px;padding:3px 5px;background:#fff;width:100%}
+input[type=number]{font-family:GTAM;font-size:11.5px}
+input[type=color]{width:28px;height:22px;padding:0;border:1px solid #d6d6d6;background:#fff}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--acc);outline-offset:1px}
+button{border:1px solid #cfcfcf;background:#fff;border-radius:2px;padding:4px 9px;cursor:pointer}
+button:hover{background:var(--hi)}button.pri{background:#111;color:#fff;border-color:#111}
+button.on{background:#111;color:#fff;border-color:#111}
+label.ck{display:inline-flex;gap:5px;align-items:center;cursor:pointer;user-select:none}
+.mono{font-family:GTAM;font-size:11.5px}
+.mute{color:var(--mute)}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(var(--cw),1fr));gap:24px;padding:24px}
+.card{background:#fff;border:1px solid var(--rule);padding:14px 14px 10px;cursor:pointer}
+.card:hover{border-color:#bbb}
+.card .cap{display:flex;gap:10px;margin-top:8px;font-size:11.5px;color:var(--mute)}
+.card .cap b{font:400 11px GTAM;color:var(--ink)}
+.card svg,.fig svg{display:block;overflow:visible}
+.fig{padding:24px 28px 60px}
+.fig .stage{background:#fff;border:1px solid var(--rule);padding:28px;display:inline-block;max-width:100%;overflow:auto}
+.fig h2{font:500 15px/1.3 GTA;margin:0 0 4px}
+.fig p.c{max-width:760px;color:#444;margin:4px 0 16px}
+.fig table{background:#fff;border:1px solid var(--rule);margin-top:8px}
+.fig td input[type=text]{min-width:120px}
+.warn{color:#b3261e;font-size:12px;margin:8px 0}
+.row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;padding:8px 16px}
+.sw{display:inline-block;width:12px;height:12px;border:1px solid rgba(0,0,0,.15);vertical-align:-2px}
+#msg{position:fixed;bottom:14px;left:50%;transform:translateX(-50%);background:#111;color:#fff;padding:7px 12px;font-size:12px;border-radius:2px;display:none;z-index:5}
+@media (max-width:1100px){body{grid-template-columns:180px minmax(0,1fr) 280px}}
+@media (max-width:700px){body{display:block}nav{display:none}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Line graph figures</h1>
+  <div class="grp"><button id="b-all">All figures</button><button id="b-prev" title="Previous figure">‹</button><button id="b-next" title="Next figure">›</button></div>
+  <div class="grp"><span class="mute">Zoom</span><select id="zoom" style="width:auto"><option value="1">100%</option><option value="1.5">150%</option><option value="2">200%</option><option value="3">300%</option></select></div>
+  <div class="grp"><label class="ck"><input type="checkbox" id="ov-grid"> 6 pt grid</label><label class="ck"><input type="checkbox" id="ov-base"> Baselines</label><label class="ck"><input type="checkbox" id="ov-box"> Column edges</label><label class="ck"><input type="checkbox" id="ov-orig"> Originals</label></div>
+  <div class="grp"><span class="mute">Frame</span><button id="fr-silver">Silver 0.5</button><button id="fr-black">Black 0.25</button></div>
+  <div class="grp"><button id="b-undo" title="Undo (Ctrl+Z)">Undo</button><button id="b-redo" title="Redo (Ctrl+Shift+Z)">Redo</button></div>
+  <div class="grp" style="margin-left:auto"><button id="x-pdf" class="pri">Export PDF</button><button id="x-pdfall">PDF, all figures</button><button id="x-svg">SVG</button></div>
+</header>
+<nav id="nav"></nav>
+<main id="main"><p style="padding:24px" id="loading">Loading figures…</p></main>
+<aside id="side"></aside>
+<div id="msg"></div>
+<script id="boot">
+{
+/* ============ defaults ============ */
+const DEF = {
+  _v:8,
+  grid:{unit:6,snap:6,width:408,baseline:14.25},
+  layout:{p1:66,p2:30,p3:20,gap:18,right:12,yFixed:18,tickLen:3,minorLen:1.5,tickGap:3,titleToPlot:12,tickBase:12,rowGap:1,extraBelow:0,baseOff:2.5,titleAlign:'plot',edges:'flush',plotSnap:false,yTitleGap:6},
+  type:{fig:{w:'Medium',size:9},panel:{w:'Regular',size:9},axis:{w:'Light',size:8.25},tick:{w:'Light',size:7.25},legend:{w:'Light',size:7.25},tracking:0,showFigTitle:true,supScale:0.7},
+  lines:{frame:'silver',silverW:0.5,blackW:0.25,seriesW:1,baseW:1,refW:0.5,dash:'4 2',dot:'0 2',marker:3,legendKey:12,legendGap:3,legendRow:9,legendInset:6,gridlines:false,gridW:0.25,legendOutGap:12,legendCross:0,legendMinPlot:0.75,legendExc:'below',legendSwatch:'circle',legendFactor:true,belowRows:3,belowMin:6,belowColU:4,belowGapU:2,legendDot:5,legendAutoLines:true,manyMode:'spectrum',rampInks:'red green blue yellow'},
+  inks:[
+    {id:'black',name:'Black',hex:'#000000',pantone:'',cmyk:[0,0,0,100]},
+    {id:'blue',name:'Blue',hex:'#0155bf',pantone:'',cmyk:[100,62,0,4]},
+    {id:'red',name:'Red',hex:'#ef402c',pantone:'',cmyk:[0,85,85,0]},
+    {id:'green',name:'Green',hex:'#0e9972',pantone:'',cmyk:[88,8,68,2]},
+    {id:'silver',name:'Silver',hex:'#969696',pantone:'',cmyk:[0,0,0,45]},
+    {id:'yellow',name:'Yellow',hex:'#fff62a',pantone:'',cmyk:[0,20,100,0]}
+  ],
+  order:['red','green','blue','yellow'],
+  roles:{baseline:'black',ref:'silver'},
+  tokens:{h:15,padX:4,minW:12,gap:3,indent:96,probGap:9,rowGap:6,labelInk:'silver',ink:'red',outlineBelow:0.05,outW:0.5,outInk:'silver',boxPad:4,boxCapGap:10,guideGap:5,minTint:0.05,maxTint:0.85,probPad:3,hlTop:2.5,hlBottom:3,paraGap:1},
+  tiles:{pitch:45,gap:3,lineW:0.5,arrowHead:3,padBottom:3,alignLeft:'center',autoFit:true,uniform:true,guideOff:20,guideInk:'silver',labelGap:6,arrowOff:17,arrowLabelGap:12,arrowSideGap:9,arrowUnderLabel:9}
+};
+const PRESETS_BUILTIN = {
+  'Book default (Silver 0.5 pt)': s=>{s.lines.frame='silver'},
+  'Black 0.25 pt frames': s=>{s.lines.frame='black'},
+  '3 pt horizontal grid': s=>{s.grid.snap=3},
+  'Type 9 / 8 / 7': s=>{s.type.axis.size=8;s.type.tick.size=7;s.type.legend.size=7}
+};
+const WEIGHTS=['Light','Regular','Medium','Bold'];
+const LS = {get(k,d){try{const v=localStorage.getItem(k);return v?JSON.parse(v):d}catch(e){return d}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
+const clone=o=>JSON.parse(JSON.stringify(o));
+function deepMerge(base,over){if(!over||typeof over!=='object')return base;for(const k in over){if(over[k]&&typeof over[k]==='object'&&!Array.isArray(over[k])&&base[k]&&typeof base[k]==='object'&&!Array.isArray(base[k]))deepMerge(base[k],over[k]);else base[k]=over[k]}return base}
+
+let S = deepMerge(clone(DEF), LS.get('lgt.settings.v1',{}));
+// settings migrations: older saved settings carried the previous edge default
+{const sv=LS.get('lgt.settings.v1',{})._v||1;if(sv<2&&S.layout.edges==='flush')S.layout.edges='flushgrid';if(sv<3&&S.lines.dot==='1 2')S.lines.dot='0 2';if(sv<4&&S.lines.legendCross===2)S.lines.legendCross=0;if(sv<5){S.order=['red','green','blue','yellow'];S.lines.rampInks='red green blue yellow'}if(sv<6&&S.layout.edges==='flushgrid')S.layout.edges='flush';if(sv<7&&S.tiles){S.tiles.pitch=45;S.tiles.gap=3;S.tiles.alignLeft='center'}if(sv<8){const y=S.inks.find(k=>k.id==='yellow');if(y)y.hex='#fff62a'}S._v=8}
+let O = LS.get('lgt.overrides.v1',{});
+let VIEW = LS.get('lgt.view.v1',{fig:null,zoom:1,grid:true,base:true,box:false});
+let FIGS=[], GLY=null;
+const hist=[],redo=[];
+function snap(){hist.push(JSON.stringify({S,O}));if(hist.length>200)hist.shift();redo.length=0}
+function save(){LS.set('lgt.settings.v1',S);LS.set('lgt.overrides.v1',O);LS.set('lgt.view.v1',VIEW)}
+function esc(s){return String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function msg(t){const m=document.getElementById('msg');m.textContent=t;m.style.display='block';clearTimeout(msg.t);msg.t=setTimeout(()=>m.style.display='none',2600)}
+const get=(o,p)=>p.split('.').reduce((a,k)=>a==null?a:a[k],o);
+const setp=(o,p,v)=>{const ks=p.split('.');let a=o;ks.slice(0,-1).forEach(k=>a=a[k]);a[ks[ks.length-1]]=v};
+const fx=n=>{const s=(Math.round(n*1000)/1000).toString();return s==='-0'?'0':s};
+
+/* ============ glyphs & text ============ */
+const PATHS={};
+function glyphPath(w,ch){
+  const key=w+ch; if(PATHS[key])return PATHS[key];
+  const g=GLY[w].g[ch]; if(!g){PATHS[key]=null;return null}
+  const tk=g[1].match(/[MLHVCQZ]|-?\d*\.?\d+(?:e-?\d+)?/gi)||[];
+  const out=[];let i=0,cx=0,cy=0,c='';
+  const n=()=>parseFloat(tk[i++]);
+  while(i<tk.length){
+    if(/[A-Za-z]/.test(tk[i]))c=tk[i++];
+    if(c==='M'){cx=n();cy=n();out.push(['M',cx,cy]);c='L'}
+    else if(c==='L'){cx=n();cy=n();out.push(['L',cx,cy])}
+    else if(c==='H'){cx=n();out.push(['L',cx,cy])}
+    else if(c==='V'){cy=n();out.push(['L',cx,cy])}
+    else if(c==='C'){const a=[n(),n(),n(),n(),n(),n()];out.push(['C',...a]);cx=a[4];cy=a[5]}
+    else if(c==='Q'){const qx=n(),qy=n(),x=n(),y=n();out.push(['C',cx+2/3*(qx-cx),cy+2/3*(qy-cy),x+2/3*(qx-x),y+2/3*(qy-y),x,y]);cx=x;cy=y}
+    else if(c==='Z'||c==='z'){out.push(['Z'])}
+    else i++;
+  }
+  PATHS[key]=out;return out;
+}
+function parseRuns(s){
+  const runs=[];let i=0,cur='';
+  s=String(s);
+  while(i<s.length){
+    const c=s[i];
+    if((c==='^'||c==='_')&&s[i+1]==='{'){const j=s.indexOf('}',i+2);if(j>0){if(cur)runs.push({t:cur,k:0});cur='';runs.push({t:s.slice(i+2,j),k:c==='^'?1:-1});i=j+1;continue}}
+    cur+=c;i++;
+  }
+  if(cur)runs.push({t:cur,k:0});
+  return runs;
+}
+const MISSING=new Set();
+function layoutText(str,st){
+  // returns {w, glyphs:[{ch,x,dy,size}]}
+  const F=GLY[st.w],upm=F.upm,trk=S.type.tracking||0;
+  let x=0;const gl=[];
+  for(const r of parseRuns(str)){
+    const size=r.k?st.size*S.type.supScale:st.size,sc=size/upm,dy=r.k>0?-st.size*0.36:r.k<0?st.size*0.16:0;
+    let prev=null;
+    for(const ch of r.t){
+      let g=F.g[ch];
+      if(!g){MISSING.add(ch);g=F.g['?'];}
+      if(prev&&F.k[prev+ch])x+=F.k[prev+ch]*sc;
+      gl.push({ch:F.g[ch]?ch:'?',x,dy,size});
+      x+=g[0]*sc+trk*size/1000;prev=ch;
+    }
+  }
+  if(gl.length)x-=trk*gl[gl.length-1].size/1000;
+  return {w:x,glyphs:gl};
+}
+function textWidth(str,st){return str?layoutText(str,st).w:0}
+function capH(st){return GLY[st.w].cap/GLY[st.w].upm*st.size}
+// text -> fill path (array of commands in pt), anchor start|middle|end, rot 0|-90
+function textPath(str,st,x,y,anchor,rot){
+  const L=layoutText(str,st),F=GLY[st.w];
+  const off=anchor==='middle'?-L.w/2:anchor==='end'?-L.w:0;
+  const P=[];
+  for(const g of L.glyphs){
+    const gp=glyphPath(st.w,g.ch);if(!gp)continue;
+    const sc=g.size/F.upm;
+    const tr=(gx,gy)=>{const lx=off+g.x+gx*sc,ly=g.dy-gy*sc;return rot?[x+ly,y-lx]:[x+lx,y+ly]};
+    for(const c of gp){
+      if(c[0]==='Z')P.push(['Z']);
+      else if(c[0]==='C'){const a=tr(c[1],c[2]),b=tr(c[3],c[4]),d=tr(c[5],c[6]);P.push(['C',...a,...b,...d])}
+      else{const a=tr(c[1],c[2]);P.push([c[0],...a])}
+    }
+  }
+  return {path:P,w:L.w};
+}
+
+/* ============ inks & styles ============ */
+const inkById=id=>S.inks.find(k=>k.id===id)||S.inks[0];
+function screenColor(id,t){const h=inkById(id).hex.replace('#','');const r=parseInt(h.slice(0,2),16),g=parseInt(h.slice(2,4),16),b=parseInt(h.slice(4,6),16);const m=v=>Math.round(255-(255-v)*t);return `rgb(${m(r)},${m(g)},${m(b)})`}
+const dashArr=k=>k==='dash'?S.lines.dash.split(/[ ,]+/).map(Number):k==='dot'?S.lines.dot.split(/[ ,]+/).map(Number):null;
+
+// many lines in one family: run through several inks, each in a few tints (Yellow only solid, its tints vanish on paper)
+function rampSlots(m,excl){
+  let inks=String(S.lines.rampInks||'red green blue yellow').split(/[ ,]+/).filter(id=>S.inks.some(k=>k.id===id));
+  if(excl&&excl.size&&inks.some(id=>!excl.has(id)))inks=inks.filter(id=>!excl.has(id));
+  if(!inks.length)inks.push(S.order[0]);
+  const cap=inks.map(id=>id==='yellow'?1:3),n=inks.map(()=>0);let left=m,guard=0;
+  while(left>0&&guard++<99){let moved=false;for(let i=0;i<inks.length&&left>0;i++)if(n[i]<cap[i]){n[i]++;left--;moved=true}if(!moved)break}
+  const T={1:[1],2:[1,0.55],3:[1,0.7,0.45]};const base=[];inks.forEach((id,i)=>{for(const t of (T[n[i]]||[]))base.push({ink:id,tint:t})});
+  const out=[];for(let i=0;i<m;i++){const b=base[i%base.length];out.push({...b,dash:['solid','dash','dot'][Math.floor(i/base.length)%3]})}
+  return out;
+}
+// keep the original's kind of line: no dash = solid, short first dash = dotted, longer = dashed
+const dashKind=d=>{if(!d)return 'solid';const a=String(d).split(/[ ,]+/).map(Number);return a[0]<=2?'dot':'dash'};
+function autoStyles(fig){
+  // families are keyed by the original colour across the whole figure, so a series keeps its ink in every panel
+  const isRef=s=>s.reference&&s.data.length===2&&s.data[0][1]===s.data[1][1];
+  const fams=[];const famIdx={};
+  fig.panels.forEach(p=>p.series.forEach((s,si)=>{
+    if(isRef(s)||s.role==='baseline'||(s.style&&s.style.hide)||s.match!=null)return;
+    if(!(s.color in famIdx)){famIdx[s.color]=fams.length;fams.push({color:s.color,members:[],dashes:[],ops:[],pm:{}})}
+    const F=fams[famIdx[s.color]];const key=s.name||('#'+si);
+    if(!F.members.includes(key)){F.members.push(key);F.ops.push(s.opacity)}
+    const pi=fig.panels.indexOf(p);(F.pm[pi]=F.pm[pi]||[]).push(si);
+    const d=s.dash||'';if(!F.dashes.includes(d))F.dashes.push(d);
+  }));
+  let merged=false;
+  if(fams.length>6){merged=true;const all={members:[],dashes:[''],ops:[]};fams.forEach(F=>{all.members.push(...F.members);all.ops.push(...F.ops)});fams.splice(0,fams.length,all)}
+  const k=S.order.length;const styleOf=v=>['solid','dash','dot'][v%3];
+  const out=fig.panels.map(p=>p.series.map((s,si)=>{
+    if((s.style&&s.style.hide)||s.match!=null)return {name:s.name||'',hide:!!(s.style&&s.style.hide),w:S.lines.seriesW,tint:1,dash:'solid',ink:S.order[0],markers:false};
+    const base={name:s.name||'',markers:!!(s.marker_data&&s.marker_data.length),hide:false,w:S.lines.seriesW,tint:1,dash:'solid'};
+    if(isRef(s))return {...base,ink:S.roles.ref,w:S.lines.refW,dash:'dash',markers:false,ref:true};
+    if(s.role==='baseline')return {...base,ink:S.roles.baseline,w:S.lines.baseW,dash:s.dash?'dash':'solid'};
+    const f=merged?0:famIdx[s.color],F=fams[f],ink=S.order[f%k],variant=Math.floor(f/k);
+    // size and position within the family are taken per panel: a colour can mean different things in different panels
+    const pi=fig.panels.indexOf(p),pm=merged?null:(F.pm[pi]||[si]);
+    const m=merged?F.members.length:Math.max(...Object.values(F.pm).map(a=>a.length)),idx=merged?F.members.indexOf(s.name||('#'+si)):pm.indexOf(si);
+    let dash=styleOf(variant),tint=1;
+    if(m>1&&m<=3){dash=F.dashes.length>1?dashKind(s.dash):styleOf(idx)}
+    else if(m>3&&(S.lines.manyMode||'spectrum')==='spectrum'){
+      const excl=new Set(fams.map((G2,g)=>g!==f&&G2.members.length<=3?S.order[g%k]:null).filter(Boolean));const sl=rampSlots(m,excl)[idx];return {...base,ink:sl.ink,tint:sl.tint,dash:sl.dash};
+    }
+    else if(m>3){
+      const lo=Math.min(...F.ops),hi=Math.max(...F.ops);
+      tint=hi-lo>0.05?Math.max(0.2,s.opacity):0.25+0.75*idx/(m-1);
+      tint=Math.round(tint*100)/100;
+      if(F.dashes.length>1)dash=dashKind(s.dash);
+    }else if(s.dash)dash='dash';
+    return {...base,ink,tint,dash};
+  }));
+  // a series with match copies the look of another series in its panel (e.g. end-point dots)
+  fig.panels.forEach((p,pi)=>p.series.forEach((s,si)=>{if(s.match!=null&&!(s.style&&s.style.hide))out[pi][si]={...out[pi][s.match],...(p.series[s.match].style||{}),name:s.name||'',markers:false}}));
+  return out;
+}
+function figO(id){return O[id]||(O[id]={})}
+function stylesFor(fig){
+  const A=autoStyles(fig),o=(O[fig.id]||{}).series||{};
+  return A.map((ps,pi)=>ps.map((st,si)=>({...st,...(fig.panels[pi].series[si].style||{}),...(o[pi+'_'+si]||{})})));
+}
+function textFor(fig,pi,key){const o=(O[fig.id]||{}).text||{};const k=pi+'.'+key;return k in o?o[k]:(pi<0?fig.title:fig.panels[pi][key])}
+
+/* ============ layout ============ */
+function markerItem(shape,x,y,r,ink,tint){if(shape==='tri'){const R=r*1.25;return {k:'fill',path:[['M',x,y-R],['L',x+R*0.95,y+R*0.7],['L',x-R*0.95,y+R*0.7],['Z']],ink,tint}}return {k:'dot',x,y,r,ink,tint}}
+function mkMap(p,ax,lo,hi){
+  const sc=ax==='x'?p.xscale:p.yscale,lim=ax==='x'?p.xlim:p.ylim,kn=ax==='x'?p.xknots:p.yknots;
+  if(sc==='piecewise'){return v=>{if(v==null)return NaN;let i=0;while(i<kn.length-2&&v>kn[i+1][0])i++;const [v0,t0]=kn[i],[v1,t1]=kn[i+1];const t=t0+(v-v0)*(t1-t0)/(v1-v0);return lo+t*(hi-lo)}}
+  if(sc==='log'){const a=Math.log10(lim[0]),b=Math.log10(lim[1]);return v=>v>0?lo+(Math.log10(v)-a)/(b-a)*(hi-lo):NaN}
+  return v=>v==null?NaN:lo+(v-lim[0])/(lim[1]-lim[0])*(hi-lo);
+}
+function inLim(p,ax,v){const lim=ax==='x'?p.xlim:p.ylim;const sc=ax==='x'?p.xscale:p.yscale;if(sc==='piecewise')return true;const a=Math.min(...lim),b=Math.max(...lim),e=(b-a)*1e-6;return v>=a-e&&v<=b+e}
+function legendEntries(fig,pi,ST){
+  const p=fig.panels[pi];const seen=new Set();const out=[];
+  const refs=p.legend_series?p.legend_series.map(r=>Array.isArray(r)?r:[pi,r]):p.series.map((s,si)=>[pi,si]);
+  refs.forEach(([qi,si])=>{const s=fig.panels[qi]&&fig.panels[qi].series[si];if(!s)return;const st=ST[qi][si];if(st.hide||!st.name||seen.has(st.name))return;seen.add(st.name);out.push({name:st.name,st,shape:s.shape,scatter:s.kind==='scatter',sw:p.legend_lines?'line':undefined,mk:!!(s.marker_data&&s.marker_data.length>2)})});
+  // a dashed or dotted line can't be read from a circle: such legends show line samples
+  if(p.legend_lines!==false&&S.lines.legendAutoLines!==false&&out.some(e=>!e.scatter&&e.st.dash&&e.st.dash!=='solid'))out.forEach(e=>e.sw='line');
+  return out;
+}
+
+/* ============ tile diagrams ============ */
+function tileColor(fig,src,op){const o=((O[fig.id]||{}).pal||{})[src];const b=o||fig.pal[src]||['black',1];return [b[0],Math.max(0,Math.min(1,Math.round(b[1]*(op??1)*1000)/1000))]}
+function layoutTiles(fig){
+  // tiles keep the set size if the figure fits the column; otherwise centre on the ink.
+  // uniform (default): every tile diagram uses one tile size, the largest at which all of them fit the column
+  const fp=(O[fig.id]||{}).pitch;
+  const over=L=>{const b=inkBox(L);return b.inL<-0.75||b.inR<-0.75};
+  const fit=p=>{const r=layoutTiles1(fig,p,false);if(!over(r))return r;const r2=layoutTiles1(fig,p,true);return over(r2)?null:r2};
+  if(fp)return layoutTiles1(fig,fp,false);
+  if(S.tiles.autoFit!==false&&S.tiles.uniform!==false){
+    const p=uniformPitch();const r=fit(p)||layoutTiles1(fig,p,true);r.pitch=p;
+    if(p<S.tiles.pitch)r.warn.unshift(`All tile diagrams use ${fx(p-S.tiles.gap)} pt tiles, the largest size at which every one fits the column (set: ${fx(S.tiles.pitch-S.tiles.gap)} pt).`);
+    return r}
+  let r=fit(S.tiles.pitch);if(r)return r;
+  if(S.tiles.autoFit===false)return layoutTiles1(fig,S.tiles.pitch,false);
+  for(let p=S.tiles.pitch-1;p>=12;p--){r=fit(p);if(r){r.warn.unshift(`At ${fx(S.tiles.pitch-S.tiles.gap)} pt tiles this figure is wider than the column, so its tiles are drawn at ${fx(p-S.tiles.gap)} pt.`);r.pitch=p;return r}}
+  return layoutTiles1(fig,S.tiles.pitch,true);
+}
+let _upKey=null,_upVal=null;
+function uniformPitch(){
+  const key=JSON.stringify([S.tiles,S.grid,S.type,S.layout,S.inks]);if(key===_upKey)return _upVal;
+  const over=L=>{const b=inkBox(L);return b.inL<-0.75||b.inR<-0.75};
+  const ok=(f,p)=>!over(layoutTiles1(f,p,false))||!over(layoutTiles1(f,p,true));
+  let p=S.tiles.pitch;
+  for(const f of FIGS.filter(f=>f.kind==='tiles'&&!(O[f.id]||{}).pitch))while(p>12&&!ok(f,p))p--;
+  _upKey=key;_upVal=p;return p}
+function layoutTiles1(fig,pitch,inkCenter){
+  const TS=S.tiles,G=S.grid,B=G.baseline,sn=G.snap,gap=TS.gap,off=S.layout.baseOff||0;
+  const items=[],warn=[];
+  // tile size in pitch units: whole and half tiles leave a gap, thin bars keep their proportion
+  const size=u=>{const n=Math.round(u*2)/2;return n>0&&Math.abs(u-n)<0.08?n*pitch-gap:u*pitch};
+  const ctr=TS.alignLeft==='center';const snapv=v=>ctr?Math.round(v/(pitch/4))*(pitch/4):Math.round(v/sn)*sn;
+  const T=fig.tiles.map(t=>{const x=t.x*pitch,y=t.y*pitch,X=snapv(x),Y=snapv(y);return {...t,X,Y,W:size(t.w),H:size(t.h),dx:X-x,dy:Y-y}});
+  // tile groups (touching tiles); labels, guides and arrows keep fixed distances from their group's edges
+  const gid=T.map((_,i)=>i);const fnd=i=>gid[i]===i?i:(gid[i]=fnd(gid[i]));
+  for(let i=0;i<T.length;i++)for(let j=i+1;j<T.length;j++){const a=T[i],b=T[j];if(a.x<=b.x+b.w+0.2&&b.x<=a.x+a.w+0.2&&a.y<=b.y+b.h+0.2&&b.y<=a.y+a.h+0.2)gid[fnd(i)]=fnd(j)}
+  const grp={};T.forEach((t,i)=>{const g=grp[fnd(i)]=grp[fnd(i)]||{x0:Infinity,x1:-Infinity,y0:Infinity,y1:-Infinity,X0:Infinity,X1:-Infinity,Y0:Infinity,Y1:-Infinity};
+    g.x0=Math.min(g.x0,t.x);g.x1=Math.max(g.x1,t.x+t.w);g.y0=Math.min(g.y0,t.y);g.y1=Math.max(g.y1,t.y+t.h);g.X0=Math.min(g.X0,t.X);g.X1=Math.max(g.X1,t.X+t.W);g.Y0=Math.min(g.Y0,t.Y);g.Y1=Math.max(g.Y1,t.Y+t.H)});
+  const K=TS.offScale??18;
+  const ax=(u,a0,a1,A0,A1)=>u<a0?A0-(a0-u)*K:u>a1?A1+(u-a1)*K:A0+(u-a0)/((a1-a0)||1)*(A1-A0);
+  const P=(u,v,ref)=>{const g=grp[fnd(ref)];if(!g)return [u*pitch,v*pitch];return [ax(u,g.x0,g.x1,g.X0,g.X1),ax(v,g.y0,g.y1,g.Y0,g.Y1)]};
+  const poly=(pts,ink,tint)=>{if(tint<=0)return;items.push({k:'fill',path:[['M',...pts[0]],...pts.slice(1).map(p=>['L',...p]),['Z']],ink,tint})};
+  const d=gap/Math.SQRT2;
+  for(const t of T){
+    const {X:x,Y:y,W:w,H:h}=t;
+    if(t.shape==='outline'){const [ink,tint]=tileColor(fig,t.src,t.op);const i=TS.lineW/2;items.push({k:'stroke',pts:[[[x+i,y+i],[x+w-i,y+i],[x+w-i,y+h-i],[x+i,y+h-i],[x+i,y+i]]],ink,tint,w:TS.lineW,dash:[1,1],cap:'butt',join:'miter'});continue}
+    const [ink,tint]=tileColor(fig,t.src,t.op);
+    if(t.shape==='tl'){poly([[x,y],[x+w-d,y],[x,y+h-d]],ink,tint);continue}
+    if(t.shape==='br'){poly([[x+w,y+d],[x+w,y+h],[x+d,y+h]],ink,tint);continue}
+    if(t.shape==='x'){const cx=x+w/2,cy=y+h/2,q=t.quads,c=s=>tileColor(fig,q[s][0],q[s][1]);
+      if(q.t)poly([[x+d,y],[x+w-d,y],[cx,cy-d]],...c('t'));if(q.r)poly([[x+w,y+d],[x+w,y+h-d],[cx+d,cy]],...c('r'));
+      if(q.b)poly([[x+d,y+h],[x+w-d,y+h],[cx,cy+d]],...c('b'));if(q.l)poly([[x,y+d],[x,y+h-d],[cx-d,cy]],...c('l'));continue}
+    poly([[x,y],[x+w,y],[x+w,y+h],[x,y+h]],ink,tint);
+  }
+  const stl={L:S.type.panel,N:S.type.tick,W:S.type.tick};
+  const G_=ref=>grp[fnd(ref)];
+  // guides (were brackets): a plain line along the tile group's edge; arrows run the group's full length
+  const guide=fig.lines.map(l=>{if(!l.side)return null;const g=G_(l.ref);return l.side==='top'?{side:'top',x0:g.X0,x1:g.X1,y:g.Y0-TS.guideOff}:{side:'left',x:g.X0-TS.guideOff,y0:g.Y0,y1:g.Y1}});
+  // free labels sitting under the tiles (e.g. "P cache") push a below-arrow down so the arrow clears their row
+  const freeY=fig.texts.filter(t=>t.guide==null&&t.arrow==null).map(t=>{const st=stl[t.st]||S.type.panel;const [x,y]=P(t.x,t.y,t.ref);return y+capH(st)/2});
+  const arr=fig.arrows.map(a=>{const g=G_(a.ref);if(a.side==='below'){let y=g.Y1+TS.arrowOff;const lab=freeY.filter(b=>b>g.Y1&&b<y+8);if(lab.length)y=Math.max(y,Math.max(...lab)+(TS.arrowUnderLabel??9));return {x0:g.X0,y0:y,x1:g.X1,y1:y}}return {x0:g.X1+TS.arrowOff,y0:g.Y0,x1:g.X1+TS.arrowOff,y1:g.Y1}});
+  const texts=fig.texts.map((t,i)=>{const s=((O[fig.id]||{}).text||{})['t'+i]??t.s;const st=stl[t.st]||S.type.panel;
+    if(t.guide!=null&&guide[t.guide]){const g=guide[t.guide];return g.side==='top'?{k:'text',s,st,x:(g.x0+g.x1)/2,y:g.y-TS.labelGap,a:'middle',ink:TS.guideInk,tint:1}:{k:'text',s,st,x:g.x-TS.labelGap,y:(g.y0+g.y1)/2,a:'middle',rot:-90,ink:TS.guideInk,tint:1}}
+    if(t.arrow!=null&&arr[t.arrow]){const a=arr[t.arrow];if(a.x0===a.x1)return {k:'text',s,st,x:a.x0+(TS.arrowSideGap??9),y:(a.y0+a.y1)/2+3,a:'start',ink:'black',tint:1};return {k:'text',s,st,x:Math.max(a.x0,a.x1),y:Math.max(a.y0,a.y1)+TS.arrowLabelGap,a:'end',ink:'black',tint:1}}
+    const [x,y]=P(t.x,t.y,t.ref);return {k:'text',s,st,x,y:y+capH(st)/2,a:t.a||'middle',ink:'black',tint:t.st==='W'?0:1}});
+  fig.lines.forEach((l,i)=>{const g=guide[i];if(g){items.push({k:'stroke',pts:[g.side==='top'?[[g.x0,g.y],[g.x1,g.y]]:[[g.x,g.y0],[g.x,g.y1]]],ink:TS.guideInk,tint:1,w:TS.lineW,cap:'butt',join:'miter'});return}
+    const pts=l.pts.map(p=>P(p[0],p[1],l.ref));items.push({k:'stroke',pts:[pts],ink:'black',tint:1,w:TS.lineW,cap:'butt',join:'miter'})});
+  for(const a0 of arr){const {x0,y0,x1,y1}=a0;const L=Math.hypot(x1-x0,y1-y0)||1,ux=(x1-x0)/L,uy=(y1-y0)/L,hl=TS.arrowHead;
+    items.push({k:'stroke',pts:[[[x0,y0],[x1,y1]],[[x1-ux*hl-uy*hl,y1-uy*hl+ux*hl],[x1,y1],[x1-ux*hl+uy*hl,y1-uy*hl-ux*hl]]],ink:'black',tint:1,w:TS.lineW,cap:'butt',join:'miter'})}
+  items.push(...texts);
+  // place: leftmost ink on the left column edge, first text baseline on a book baseline
+  const out0=items.map(it=>{if(it.k!=='text')return it;const tp=textPath(it.s,it.st,it.x,it.y,it.a,it.rot);return {k:'fill',path:tp.path,ink:it.ink||'black',tint:it.tint??1,_base:it.rot?null:it.y}});
+  const bb=inkBox({W:G.width,items:out0});let minY=Infinity,maxY=-Infinity;
+  for(const it of out0){if(it.k==='fill')for(const c of it.path)for(let i=2;i<c.length;i+=2){minY=Math.min(minY,c[i]);maxY=Math.max(maxY,c[i])}else if(it.k==='stroke')for(const sg of it.pts)for(const p of sg){minY=Math.min(minY,p[1]-it.w/2);maxY=Math.max(maxY,p[1]+it.w/2)}}
+  const topText=out0.filter(it=>it._base!=null).reduce((m,it)=>Math.min(m,it._base),Infinity);
+  const tx0=Math.min(...T.map(t=>t.X)),tx1=Math.max(...T.map(t=>t.X+t.W));
+  const sx=ctr?(inkCenter?(G.width-(bb.r-bb.l))/2-bb.l:(G.width-(tx1-tx0))/2-tx0):TS.alignLeft==='ink'?-bb.l:-Math.floor(bb.l/sn+1e-6)*sn;
+  let sy=isFinite(topText)?(B-off)-topText:-minY;
+  // make sure nothing pokes above the top edge: move down by whole baselines
+  while(minY+sy<0)sy+=B;
+  const mv=(x,y)=>[x+sx,y+sy];
+  const out=out0.map(it=>{if(it.k==='fill')return {...it,path:it.path.map(c=>c[0]==='Z'?c:[c[0],...c.slice(1).map((v,i)=>i%2?v+sy:v+sx)])};if(it.k==='stroke')return {...it,pts:it.pts.map(sg=>sg.map(p=>mv(p[0],p[1])))};return it});
+  const H=Math.ceil((maxY+sy+TS.padBottom)/B-1e-6)*B;
+  const res={W:G.width,H,items:out,warn,A:0,plotW:0,cols:1,rowsInfo:[],slack:0,gap:0,tiles:true,pitch};
+  const ib=inkBox(res);
+  if(ib.inL<-0.75)warn.push(`Ink runs ${fx(-ib.inL)} pt past the left column edge.`);
+  if(ib.inR<-0.75)warn.push(`Ink runs ${fx(-ib.inR)} pt past the right column edge. Reduce the tile pitch.`);
+  return res;
+}
+
+/* ============ token diagrams (On-Policy Distillation) ============ */
+function placeItems(items,warn,padBottom,extra){
+  const G=S.grid,B=G.baseline,off=S.layout.baseOff||0;
+  const out0=items.map(it=>{if(it.k!=='text')return it;const tp=textPath(it.s,it.st,it.x,it.y,it.a,it.rot);return {k:'fill',path:tp.path,ink:it.ink||'black',tint:it.tint??1,_base:it.rot?null:it.y}});
+  let minY=Infinity,maxY=-Infinity;
+  for(const it of out0){if(it.k==='fill')for(const c of it.path)for(let i=2;i<c.length;i+=2){minY=Math.min(minY,c[i]);maxY=Math.max(maxY,c[i])}else if(it.k==='stroke')for(const sg of it.pts)for(const p of sg){minY=Math.min(minY,p[1]-it.w/2);maxY=Math.max(maxY,p[1]+it.w/2)}else if(it.k==='dot'){minY=Math.min(minY,it.y-it.r);maxY=Math.max(maxY,it.y+it.r)}}
+  const topText=out0.filter(it=>it._base!=null).reduce((m,it)=>Math.min(m,it._base),Infinity);
+  let sy=isFinite(topText)?(B-off)-topText:-minY;
+  while(minY+sy<0)sy+=B;
+  const out=out0.map(it=>{if(it.k==='fill')return {...it,path:it.path.map(c=>c[0]==='Z'?c:[c[0],...c.slice(1).map((v,i)=>i%2?v+sy:v)])};if(it.k==='stroke')return {...it,pts:it.pts.map(sg=>sg.map(p=>[p[0],p[1]+sy]))};if(it.k==='dot')return {...it,y:it.y+sy};return it});
+  const H=Math.ceil((maxY+sy+padBottom)/B-1e-6)*B;
+  const res={W:G.width,H,items:out,warn,A:0,plotW:0,cols:1,rowsInfo:[],slack:0,gap:0,...extra};
+  const ib=inkBox(res);
+  if(ib.inL<-0.75)warn.push(`Ink runs ${fx(-ib.inL)} pt past the left column edge.`);
+  if(ib.inR<-0.75)warn.push(`Ink runs ${fx(-ib.inR)} pt past the right column edge.`);
+  return res;
+}
+const rectPath=(x,y,w,h)=>[['M',x,y],['L',x+w,y],['L',x+w,y+h],['L',x,y+h],['Z']];
+function layoutTokens(fig){
+  if(fig.mode==='text')return layoutTokenText(fig);
+  const K=S.tokens,T=S.type,items=[],warn=[];const fo=O[fig.id]||{};
+  const tst=T.panel,pst=T.tick,lst=T.panel,ch=capH(tst);
+  let y=0;
+  for(const row of fig.rows){
+    const ws=row.tokens.map(t=>Math.max(K.minW,textWidth(t.s,tst)+2*K.padX,t.p?textWidth(t.p,pst)+K.probPad:0));
+    const inset=row.box?K.boxPad:0;
+    let x=K.indent+inset;const top=y+inset,h=K.h;
+    const chipsX=[];
+    row.tokens.forEach((t,i)=>{const w=ws[i];chipsX.push([x,w]);
+      const v=row.box?0:(fo.tint&&fo.tint[i]!=null?fo.tint[i]:t.v);
+      items.push({k:'fill',path:rectPath(x,top,w,h),ink:K.ink,tint:v});
+      if(v<K.outlineBelow&&!row.box){const i2=K.outW/2;items.push({k:'stroke',pts:[[[x+i2,top+i2],[x+w-i2,top+i2],[x+w-i2,top+h-i2],[x+i2,top+h-i2],[x+i2,top+i2]]],ink:K.outInk,tint:1,w:K.outW,cap:'butt',join:'miter'})}
+      items.push({k:'text',s:t.s,st:tst,x:x+w/2,y:top+h/2+ch/2,a:'middle',ink:'black',tint:1});
+      if(t.p)items.push({k:'text',s:t.p,st:pst,x:x+w/2,y:top+h+K.probGap,a:'middle',ink:'black',tint:1});
+      x+=w+K.gap});
+    const x0=K.indent,x1=x-K.gap+inset;let bottom=top+h;
+    if(row.box){const capY=top+h+K.boxCapGap;items.unshift({k:'fill',path:rectPath(x0,y,x1-x0,capY+K.boxPad+1-y),ink:row.box.ink,tint:row.box.tint});
+      items.push({k:'text',s:row.box.caption,st:pst,x:(x0+x1)/2,y:capY,a:'middle',ink:'black',tint:0});bottom=capY+K.boxPad+1}
+    if(row.tokens.some(t=>t.p))bottom=top+h+K.probGap+2;
+    items.push({k:'text',s:row.label,st:lst,x:0,y:top+h/2+capH(lst)/2,a:'start',ink:K.labelInk,tint:1});
+    if(row.bracket){const gy=bottom+K.guideGap;const a=chipsX[0][0],b=chipsX[chipsX.length-1][0]+chipsX[chipsX.length-1][1];
+      items.push({k:'stroke',pts:[[[a,gy],[b,gy]]],ink:K.labelInk,tint:1,w:S.tiles.lineW,cap:'butt',join:'miter'});
+      items.push({k:'text',s:row.bracket,st:lst,x:(a+b)/2,y:gy+S.tiles.labelGap+capH(lst),a:'middle',ink:K.labelInk,tint:1});bottom=gy+S.tiles.labelGap+capH(lst)}
+    y=bottom+K.rowGap;
+  }
+  return placeItems(items,warn,3,{tokens:true});
+}
+function layoutTokenText(fig){
+  const K=S.tokens,T=S.type,B=S.grid.baseline,W=S.grid.width,items=[],warn=[];
+  const body=T.axis,bold={...T.axis,w:'Medium'},head={...T.panel,w:'Medium'};
+  let y=0;const lead=B;
+  const asc=Math.max(capH(body),capH(head))+K.hlTop,desc=K.hlBottom;
+  for(const p of fig.paras){
+    if(p.text){ // plain paragraph, wrapped on spaces
+      const st=body,ink=p.kind==='note'?K.labelInk:'black';
+      let line='';for(const w of p.text.split(' ')){const t=line?line+' '+w:w;if(textWidth(t,st)>W&&line){items.push({k:'text',s:line,st,x:0,y,a:'start',ink,tint:1});y+=lead;line=w}else line=t}
+      items.push({k:'text',s:line,st,x:0,y,a:'start',ink,tint:1});y+=lead*(p.kind==='note'?2:1);continue}
+    let x=0;
+    for(const t of p.toks){
+      const st=p.kind==='h'?head:t.b?bold:body;
+      const w=textWidth(t.s,st);
+      if(x+w>W&&x>0&&t.s.startsWith(' ')){y+=lead;x=0}
+      const s=x===0?t.s.replace(/^ /,''):t.s;const ww=x===0?textWidth(s,st):w;
+      const v=t.v<K.minTint?0:t.v*(K.maxTint??1);
+      if(v>0)items.push({k:'fill',path:rectPath(x,y-asc,ww,asc+desc),ink:K.ink,tint:v});
+      items.push({k:'text',s,st,x,y,a:'start',ink:t.muted?K.labelInk:'black',tint:1});
+      x+=ww}
+    y+=lead*(1+(K.paraGap??1))}
+  return placeItems(items,warn,3,{tokens:true});
+}
+
+/* ============ general diagrams (Interaction Models): primitives in pt, top-left origin ============ */
+function roundCorners(P,r){ // rounded elbows (quarter-circle-like arcs), ends unchanged
+  const out=[P[0]];
+  for(let i=1;i<P.length-1;i++){const [ax,ay]=P[i-1],[bx,by]=P[i],[cx,cy]=P[i+1];
+    const l1=Math.hypot(bx-ax,by-ay),l2=Math.hypot(cx-bx,cy-by);const rr=Math.min(r,l1/2,l2/2);
+    const p0=[bx+(ax-bx)/l1*rr,by+(ay-by)/l1*rr],p1=[bx+(cx-bx)/l2*rr,by+(cy-by)/l2*rr];
+    for(let k=0;k<=8;k++){const t=k/8,u=1-t;out.push([u*u*p0[0]+2*u*t*bx+t*t*p1[0],u*u*p0[1]+2*u*t*by+t*t*p1[1]])}}
+  out.push(P[P.length-1]);return out}
+function layoutDiagram(fig){
+  const T=S.type,items=[],warn=[];const fo=O[fig.id]||{};
+  const stOf=e=>{const b=T[e.st||'axis']||T.axis;return e.w?{...b,w:e.w}:b};
+  const arrowHead=(x0,y0,x1,y1,hl,hw)=>{hw=hw??hl*0.8;const L=Math.hypot(x1-x0,y1-y0)||1,ux=(x1-x0)/L,uy=(y1-y0)/L;return [[x1-ux*hl-uy*hw,y1-uy*hl+ux*hw],[x1,y1],[x1-ux*hl+uy*hw,y1-uy*hl-ux*hw]]};
+  (fig.els||[]).forEach((e,i)=>{
+    const ink=e.ink||'black',tint=e.tint??1;
+    if(e.t==='rect'){if(e.fill!==false&&tint>0)items.push({k:'fill',path:rectPath(e.x,e.y,e.w,e.h),ink,tint});
+      if(e.stroke){const sw=e.stroke.w??0.5,h=sw/2,r=e.stroke.r||0;const x0=e.x+h,y0=e.y+h,x1=e.x+e.w-h,y1=e.y+e.h-h;let P;if(r>0){P=[];const arc=(cx,cy,a0)=>{for(let k=0;k<=8;k++){const a=(a0+k*90/8)*Math.PI/180;P.push([cx+r*Math.cos(a),cy+r*Math.sin(a)])}};arc(x1-r,y0+r,-90);arc(x1-r,y1-r,0);arc(x0+r,y1-r,90);arc(x0+r,y0+r,180);P.push(P[0])}else P=[[x0,y0],[x1,y0],[x1,y1],[x0,y1],[x0,y0]];items.push({k:'stroke',pts:[P],ink:e.stroke.ink||'silver',tint:e.stroke.tint??1,w:sw,dash:e.stroke.dash,cap:'butt',join:'miter'})}}
+    else if(e.t==='text'){const st=stOf(e);const s=((fo.text||{})['e'+i])??e.s;items.push({k:'text',s,st,x:e.x,y:e.y,a:e.a||'start',rot:e.rot,ink,tint})}
+    else if(e.t==='line'){const w=e.w??0.5;items.push({k:'stroke',pts:[e.r?roundCorners(e.pts,e.r):e.pts],ink,tint,w,dash:e.dash,cap:'butt',join:'miter'});
+      const n=e.pts.length,hl=e.head??3;if(e.arrow==='end'||e.arrow==='both')items.push({k:'stroke',pts:[arrowHead(...e.pts[n-2],...e.pts[n-1],hl,e.hw)],ink,tint,w,cap:'butt',join:'miter'});
+      if(e.arrow==='start'||e.arrow==='both')items.push({k:'stroke',pts:[arrowHead(...e.pts[1],...e.pts[0],hl,e.hw)],ink,tint,w,cap:'butt',join:'miter'})}
+    else if(e.t==='dot')items.push(markerItem(e.shape,e.x,e.y,e.r,ink,tint));
+    else if(e.t==='poly')items.push({k:'fill',path:[['M',...e.pts[0]],...e.pts.slice(1).map(p=>['L',...p]),['Z']],ink,tint});
+  });
+  return placeItems(items,warn,3,{diagram:true});
+}
+function layout(fig,outIn,belowIn){
+  if(fig.kind==='tiles')return layoutTiles(fig);
+  if(fig.kind==='tokens')return layoutTokens(fig);
+  if(fig.kind==='diagram')return layoutDiagram(fig);
+  const T=S.type,Lc=S.layout,G=S.grid,B=G.baseline,U=G.unit,sn=G.snap,LN=S.lines;
+  const fo=O[fig.id]||{};
+  const off=Lc.baseOff||0,bl=k=>k*B-off;
+  const n=fig.panels.length;
+  const cols=fo.cols||fig.cols||(n===4?2:Math.min(n,3));
+  const rows=Math.ceil(n/cols);
+  const ST=stylesFor(fig);
+  const KEY=LN.legendSwatch==='line'?KEY:(LN.legendDot||5);
+  const kw=e=>e.sw==='line'?LN.legendKey:KEY;
+  const swatch=(x0,ky,e)=>{if(e.sw==='line'&&e.scatter){items.push({k:'dot',x:x0+LN.legendKey/2,y:ky,r:LN.marker/2+0.5,ink:e.st.ink,tint:e.st.tint});return}if(e.sw==='line'){items.push({k:'stroke',pts:[[[x0,ky],[x0+LN.legendKey,ky]]],ink:e.st.ink,tint:e.st.tint,w:e.st.w,dash:dashArr(e.st.dash),cap:'round',join:'round'});if(e.st.markers&&e.mk!==false)items.push({k:'dot',x:x0+LN.legendKey/2,y:ky,r:LN.marker/2,ink:e.st.ink,tint:e.st.tint});return}
+    if(LN.legendSwatch!=='line'){items.push(markerItem(e.shape,x0+KEY/2,ky,KEY/2,e.st.ink,e.st.tint));return}
+    if(!e.scatter)items.push({k:'stroke',pts:[[[x0,ky],[x0+KEY,ky]]],ink:e.st.ink,tint:e.st.tint,w:e.st.w,dash:dashArr(e.st.dash),cap:'round',join:'round'});
+    if(e.st.markers)items.push({k:'dot',x:x0+KEY/2,y:ky,r:LN.marker/2,ink:e.st.ink,tint:e.st.tint})};
+  const items=[];const warn=[];
+  const outSet=new Set(outIn||[]);
+  fig.panels.forEach((p,pi)=>{if(((fo.legend||{})[pi])==='out')outSet.add(pi)});
+  const belowSet=new Set(belowIn||[]);
+  fig.panels.forEach((p,pi)=>{const lo=(fo.legend||{})[pi]??p.legend_pos;if(lo==='below')belowSet.add(pi);else if(lo&&belowSet.has(pi)&&lo!=='auto')belowSet.delete(pi)});
+  const legBox=pi=>{const p=fig.panels[pi],Ls=T.legend,ent=legendEntries(fig,pi,ST);const title=((fo.text||{})[pi+'.legend_title']??p.legend_title)||'';const tw=Math.max(0,...ent.map(e=>textWidth(e.name,Ls)),title?textWidth(title,Ls)-KEY-LN.legendGap:0);return {ent,title,bw:(ent.length?Math.max(...ent.map(kw)):KEY)+LN.legendGap+tw,bh:(ent.length+(title?1:0)-1)*LN.legendRow+capH(Ls)+2}};
+  let LW=0;outSet.forEach(pi=>{LW=Math.max(LW,legBox(pi).bw)});
+  const outGap=LN.legendOutGap;
+  const frameInk=LN.frame==='black'?'black':'silver',frameW=LN.frame==='black'?LN.blackW:LN.silverW;
+  // tick labels & widest
+  let W=0;
+  fig.panels.forEach(p=>p.yticks.forEach(([v,l])=>{if(inLim(p,'y',v))W=Math.max(W,textWidth(l,T.tick))}));
+  const edges=Lc.edges||'flush',flush=edges!=='grid',onGrid=edges==='flushgrid';
+  const hasYT=fig.panels.some((p,pi)=>textFor(fig,pi,'ylabel'));
+  const yTG=Lc.yTitleGap??6;
+  // flush: y-axis title cap height on the left column edge, right frame edge on the right column edge,
+  // fixed title-to-tick spacing; leftover width goes into the gaps between panels.
+  const A=flush?Lc.tickLen+Lc.tickGap+W+(hasYT?yTG+capH(T.axis):0):Math.ceil((Lc.yFixed+W)/sn-1e-9)*sn;
+  const rightM=onGrid?0:flush?frameW/2:Lc.right;
+  const lead=onGrid?Math.ceil(A/sn-1e-9)*sn-A:0;
+  const fitW=lw=>{
+    if(onGrid){const avail=Math.floor((G.width-(lw>0?lw+outGap:0))/sn+1e-9)*sn,usable=avail-lead;
+      if(cols===1)return {pw:usable-A,gap:Lc.gap};
+      let pw=Math.floor((usable-cols*A-(cols-1)*Lc.gap)/cols/sn+1e-9)*sn;
+      for(let t=0;t<cols;t++){const r=(usable-A-cols*pw)/(cols-1);if(Math.abs(r/sn-Math.round(r/sn))<1e-6)break;pw-=sn}
+      return {pw,gap:(usable-cols*(A+pw))/(cols-1)}}const avail=G.width-rightM-(lw>0?lw+outGap:0);const raw=(avail-cols*A-(cols-1)*Lc.gap)/cols;
+    if(!flush)return {pw:Math.floor((avail/cols-A)/sn+1e-9)*sn,gap:Lc.gap};
+    const pw=(cols>1&&Lc.plotSnap)?Math.floor(raw/sn+1e-9)*sn:raw;
+    return {pw,gap:cols>1?(avail-cols*(A+pw))/(cols-1):Lc.gap}};
+  const pu=cols===1?Lc.p1:cols===2?Lc.p2:cols===3?Lc.p3:Math.floor((G.width/U-2)/cols);
+  let plotW,gapE;const plotW0=flush?fitW(0).pw:pu*U-A;
+  if(flush){const f=fitW(LW);plotW=f.pw;gapE=f.gap}
+  else{plotW=plotW0;gapE=Lc.gap;if(LW>0)plotW=Math.min(plotW,fitW(LW).pw)}
+  const total=onGrid?G.width-lead:flush?G.width:cols*(A+plotW)+(cols-1)*Lc.gap+(LW>0?outGap+Math.ceil(LW/sn-1e-9)*sn:0)+Lc.right;
+  const slack=G.width-total;
+  if(slack<-0.01)warn.push(`Panels are ${fx(-slack)} pt wider than the column. Reduce plot units or the gap.`);
+  // vertical
+  const showFT=T.showFigTitle&&textFor(fig,-1,'title');
+  let line=showFT?1:0;
+  const rowsInfo=[];
+  const hasTitle=r=>fig.panels.slice(r*cols,r*cols+cols).some((p,i)=>textFor(fig,r*cols+i,'title'));
+  for(let r=0;r<rows;r++){
+    const t=hasTitle(r);
+    const titleLine=line+1;
+    const plotTop=t?bl(titleLine)+Lc.titleToPlot:Math.max(bl(titleLine-1),0)+Lc.titleToPlot;
+    const ps=fig.panels.slice(r*cols,r*cols+cols);
+    let h=(fo.lines||{})[r];
+    if(!h){let asp=ps.reduce((a,p)=>a+(p.aspect||0.7),0)/ps.length;if(cols===1)asp=Math.min(asp,0.6);h=Math.max(4,Math.round((plotW*asp+Lc.titleToPlot+Lc.tickBase)/B))+(t?0:1)}
+    const tickLine=t?titleLine+h:titleLine-1+h;
+    const plotBottom=bl(tickLine)-Lc.tickBase;
+    const below=r<rows-1?fig.panels.slice((r+1)*cols,(r+1)*cols+cols):[];
+    const showX=ps.map((p,i)=>{const lab=textFor(fig,r*cols+i,'xlabel');if(!lab)return false;const bp=below[i];return !(bp&&textFor(fig,(r+1)*cols+i,'xlabel')===lab)});
+    const lastLine=showX.some(Boolean)?tickLine+1:tickLine;
+    rowsInfo.push({titleLine,plotTop,plotBottom,tickLine,showX,h,hasT:t});
+    line=lastLine+Lc.rowGap;
+  }
+  const lastLine=line-Lc.rowGap;
+  // legend below the figure: one shared legend, entries run left to right on book baselines
+  // legend grid: title in its own first column; entries fill columns top to bottom, then left to right.
+  // Columns sit on the horizontal grid: each at least belowColU units wide, belowGapU units apart.
+  function gridCells(ent,title,avail){
+    const Ls=T.legend,U6=G.unit,cw=w=>Math.max(LN.belowColU||4,Math.ceil(w/U6-1e-9))*U6,gp=(LN.belowGapU??2)*U6;
+    const ew=ent.map(e=>KEY+LN.legendGap+textWidth(e.name,Ls));
+    const tW=title?cw(textWidth(title,Ls)):0;
+    let nr=Math.max(1,LN.belowRows||3),cols,tot;
+    for(let r0=nr;;r0++){nr=Math.ceil(ent.length/Math.ceil(ent.length/r0)); // balance columns: 4 entries in 3 rows become 2 + 2
+      cols=[];for(let k=0;k<ent.length;k+=nr)cols.push(ent.slice(k,k+nr).map((e,q)=>({e,w:ew[k+q]})));
+      tot=(title?tW+gp:0)+cols.reduce((a,c)=>a+cw(Math.max(...c.map(z=>z.w))),0)+(cols.length-1)*gp;
+      if(tot<=avail+0.01||nr>=ent.length)break}
+    const cells=[];let x=0;
+    if(title){cells.push({title,x,row:0});x+=tW+gp}
+    cols.forEach((c,ci)=>{c.forEach((z,row)=>cells.push({e:z.e,x,row}));const w=Math.max(...c.map(z=>z.w));x+=ci<cols.length-1?cw(w)+gp:w});
+    return {cells,nr,w:x};
+  }
+  // two-way legend: names like "128, 32" under a title like "Rank, batch size", where one part sets the colour
+  // and the other the line style. Shown as a colour key (circles) next to a line-style key (Black line samples).
+  function factorLegend(ent,title){
+    const tp=String(title||'').split(/,\s*/);if(tp.length!==2||ent.length<4)return null;
+    const parts=ent.map(e=>String(e.name).split(/,\s*/));if(parts.some(q=>q.length!==2))return null;
+    const consistent=(j,key)=>{const m=new Map();for(let i=0;i<ent.length;i++){const k=key(ent[i].st);const v=parts[i][j];if(m.has(v)&&m.get(v)!==k)return null;m.set(v,k)}return m.size>1?m:null};
+    const colK=st=>st.ink+'|'+st.tint,styK=st=>st.dash+'|'+!!st.markers;
+    for(const c of [1,0]){const d=1-c;const mc=consistent(c,colK),md=consistent(d,styK);if(!mc||!md)continue;
+      const uniq=j=>{const seen=[];parts.forEach((q,i)=>{if(!seen.some(z=>z.v===q[j]))seen.push({v:q[j],st:ent[i].st})});return seen};
+      const cap=t=>t.charAt(0).toUpperCase()+t.slice(1);
+      return [{title:cap(tp[c]),items:uniq(c).map(z=>({name:z.v,st:{ink:z.st.ink,tint:z.st.tint},sw:'dot'}))},
+              {title:cap(tp[d]),items:uniq(d).map(z=>({name:z.v,st:{ink:'black',tint:1,w:S.lines.seriesW,dash:z.st.dash,markers:z.st.markers},sw:'line'}))}]}
+    return null;
+  }
+  function factorCells(groups){
+    const Ls=T.legend,U6=G.unit,cw=w=>Math.max(LN.belowColU||4,Math.ceil(w/U6-1e-9))*U6,gp=(LN.belowGapU??2)*U6;
+    const cells=[];let x=0,nr=0;
+    groups.forEach((g,gi)=>{let w=textWidth(g.title,Ls);cells.push({title:g.title,x,row:0});
+      g.items.forEach((e,k)=>{cells.push({e:{...e,st:e.st},x,row:k+1});w=Math.max(w,(e.sw==='line'?LN.legendKey:KEY)+LN.legendGap+textWidth(e.name,Ls))});
+      nr=Math.max(nr,g.items.length+1);x+=gi<groups.length-1?cw(w)+gp:w});
+    return {cells,nr,w:x};
+  }
+  const below=(()=>{
+    const ent=[];const seen=new Set();let title='';
+    [...belowSet].sort((a,b)=>a-b).forEach(pi=>{const p=fig.panels[pi];const lo=(fo.legend||{})[pi]??p.legend_pos;if(lo==='none'||(!lo&&!p.has_legend&&!(belowIn||[]).includes(pi)))return;
+      const t=((fo.text||{})[pi+'.legend_title']??p.legend_title)||'';if(t&&!title)title=t;
+      for(const e of legendEntries(fig,pi,ST)){const k=[e.name,e.st.ink,e.st.tint,e.st.dash,!!e.scatter].join('|');if(!seen.has(k)){seen.add(k);ent.push(e)}}});
+    if(!ent.length)return null;
+    const Ls=T.legend,sp=LN.legendOutGap,x0=flush?0:slack+A,maxX=flush?G.width:G.width-Lc.right;
+    const g=gridCells(ent,title,maxX-x0);
+    const lines=Array.from({length:g.nr},()=>[]);g.cells.forEach(c=>lines[c.row].push({...c,x:x0+c.x}));
+    return {lines,Ls};
+  })();
+  // below legends: first row on a baseline, later rows legendRow apart (same line height as inside legends, Geoff 2026-12-13)
+  const belowLines=below?1+Math.ceil(((below.lines.length-1)*LN.legendRow)/B-1e-9):0;
+  const H=(lastLine+belowLines+Lc.extraBelow)*B;
+  if(showFT)items.push({k:'text',s:textFor(fig,-1,'title'),st:T.fig,x:slack+A,y:bl(1),a:'start'});
+  const panelsOut=[];
+  fig.panels.forEach((p,pi)=>{
+    const r=Math.floor(pi/cols),c=pi%cols,R=rowsInfo[r];
+    const L=slack+c*(A+plotW+gapE)+A,Rt=L+plotW,Tp=R.plotTop,Bt=R.plotBottom;
+    if(Bt-Tp<12)warn.push(`Panel ${pi+1} plot is only ${fx(Bt-Tp)} pt tall.`);
+    const X=mkMap(p,'x',L,Rt),Y=mkMap(p,'y',Bt,Tp);
+    const clip={x:L,y:Tp,w:plotW,h:Bt-Tp};
+    // gridlines
+    if(LN.gridlines){p.xticks.forEach(([v])=>{if(inLim(p,'x',v)){const x=X(v);items.push({k:'stroke',pts:[[[x,Tp],[x,Bt]]],ink:'silver',tint:0.5,w:LN.gridW,cap:'butt',join:'miter'})}});p.yticks.forEach(([v])=>{if(inLim(p,'y',v)){const y=Y(v);items.push({k:'stroke',pts:[[[L,y],[Rt,y]]],ink:'silver',tint:0.5,w:LN.gridW,cap:'butt',join:'miter'})}})}
+    if(p.grid){const gt=p.grid.tint??1,gw=p.grid.w??LN.gridW;(p.grid.x||[]).forEach(v=>{if(inLim(p,'x',v)){const x=X(v);items.push({k:'stroke',pts:[[[x,Tp],[x,Bt]]],ink:'silver',tint:gt,w:gw,cap:'butt',join:'miter'})}});(p.grid.y||[]).forEach(v=>{if(inLim(p,'y',v)){const y=Y(v);items.push({k:'stroke',pts:[[[L,y],[Rt,y]]],ink:'silver',tint:gt,w:gw,cap:'butt',join:'miter'})}})}
+    // series
+    const ps=ST[pi];
+    // lighter tints are drawn first so full-strength lines sit on top
+    const order=p.series.map((s,si)=>si).sort((a,b)=>(ps[a].tint??1)-(ps[b].tint??1)||a-b);
+    order.map(si=>[p.series[si],si]).forEach(([s,si])=>{
+      const st=ps[si];if(st.hide)return;
+      if(s.kind!=='scatter'){
+        const segs=[];let cur=[];
+        for(const [a,b] of s.data){const x=X(a),y=Y(b);if(isFinite(x)&&isFinite(y))cur.push([x,y]);else if(cur.length){segs.push(cur);cur=[]}}
+        if(cur.length)segs.push(cur);
+        items.push({k:'stroke',pts:segs,ink:st.ink,tint:st.tint,w:st.w,dash:dashArr(st.dash),cap:'round',join:'round',clip});
+      }
+      if(s.err){const cw=(st.capW??3)/2;for(const [a,lo,hi] of s.err){const x=X(a),y0=Y(lo),y1=Y(hi);items.push({k:'stroke',pts:[[[x,y0],[x,y1]],[[x-cw,y0],[x+cw,y0]],[[x-cw,y1],[x+cw,y1]]],ink:st.ink,tint:st.tint*(st.errTint??1),w:st.errW??st.w,cap:'butt',join:'miter'})}}
+      if(st.markers&&s.marker_data){const mr=(st.msize||LN.marker)/2;for(const [a,b] of s.marker_data){const x=X(a),y=Y(b);if(isFinite(x)&&isFinite(y)&&x>=L-0.01&&x<=Rt+0.01&&y>=Tp-0.01&&y<=Bt+0.01)items.push(markerItem(s.shape,x,y,mr,st.ink,st.tint))}}
+      if(s.labels)for(const [a,b,t,an,dx,dy,o] of s.labels){let x=X(a)+(dx||0),y=Y(b)+(dy||0);if(o&&o.at){x=X(o.at[0]);y=Y(o.at[1]);const r=(st.msize||LN.marker)/2+1.5;items.push({k:'stroke',pts:[[[X(a)+r,Y(b)],[x-2,y]]],ink:'silver',tint:1,w:0.5,cap:'butt',join:'miter'})}items.push({k:'text',s:t,st:T.legend,x,y:y+capH(T.legend)/2,a:an||'start',ink:'black'})}
+    });
+    // frame
+    items.push({k:'stroke',pts:[[[L,Tp],[Rt,Tp],[Rt,Bt],[L,Bt],[L,Tp]]],closed:true,ink:frameInk,tint:1,w:frameW,cap:'butt',join:'miter'});
+    // ticks
+    const tk=[];
+    const tickSt=T.tick,ch=capH(tickSt);
+    p.xticks.forEach(([v,l])=>{if(!inLim(p,'x',v))return;const x=X(v);if(!isFinite(x))return;tk.push([[x,Bt],[x,Bt+Lc.tickLen]]);{const tw=textWidth(l,tickSt);if(x+tw/2>G.width)items.push({k:'text',s:l,st:tickSt,x:G.width,y:bl(R.tickLine),a:'end',ink:frameInk});else items.push({k:'text',s:l,st:tickSt,x,y:bl(R.tickLine),a:'middle',ink:frameInk})}});
+    p.yticks.forEach(([v,l])=>{if(!inLim(p,'y',v))return;const y=Y(v);if(!isFinite(y))return;tk.push([[L,y],[L-Lc.tickLen,y]]);items.push({k:'text',s:l,st:tickSt,x:L-Lc.tickLen-Lc.tickGap,y:y+ch/2,a:'end',ink:frameInk})});
+    const minors=(sc,lim,map,horiz)=>{if(sc!=='log')return;const a=Math.min(...lim),b=Math.max(...lim);for(let e=Math.floor(Math.log10(a));e<=Math.ceil(Math.log10(b));e++)for(let m=2;m<=9;m++){const v=m*10**e;if(v<a||v>b)continue;const q=map(v);tk.push(horiz?[[q,Bt],[q,Bt+Lc.minorLen]]:[[L,q],[L-Lc.minorLen,q]])}};
+    minors(p.xscale,p.xlim,X,true);minors(p.yscale,p.ylim,Y,false);
+    items.push({k:'stroke',pts:tk,ink:frameInk,tint:1,w:frameW,cap:'butt',join:'miter'});
+    // titles
+    const pt=textFor(fig,pi,'title');
+    if(pt){let cx=S.layout.titleAlign==='plot'?(L+Rt)/2:(L-A+Rt)/2;const hw=textWidth(pt,T.panel)/2;
+      // a title wider than its panel is not centred: it starts on the panel's left edge (the column edge in the first column)
+      if(2*hw>Rt-(L-A)){const x0=(pi%cols===0)?0:L-A;cx=Math.min(x0+hw,G.width-hw)}else{if(cx+hw>G.width)cx=G.width-hw;if(cx-hw<0)cx=hw}
+      items.push({k:'text',s:pt,st:T.panel,x:cx,y:bl(R.titleLine),a:'middle'});const tw=textWidth(pt,T.panel);if(tw>plotW+A)warn.push(`Panel ${pi+1} title is ${fx(tw)} pt wide, wider than its panel (${fx(plotW+A)} pt).`)}
+    const xl=textFor(fig,pi,'xlabel');
+    if(xl&&R.showX[c])items.push({k:'text',s:xl,st:T.axis,x:Math.min((L+Rt)/2,G.width-textWidth(xl,T.axis)/2),y:bl(R.tickLine+1),a:'middle',ink:frameInk});
+    const yl=textFor(fig,pi,'ylabel');
+    if(yl){const xb=L-Lc.tickLen-Lc.tickGap-W-yTG;items.push({k:'text',s:yl,st:T.axis,x:xb,y:(Tp+Bt)/2,a:'middle',rot:-90,ink:frameInk});const yw=textWidth(yl,T.axis);if(yw>Bt-Tp+24)warn.push(`Panel ${pi+1} y-axis title is taller than its plot.`)}
+    panelsOut.push({L,Rt,Tp,Bt,X,Y,p,pi});
+  });
+  // legends
+  const shown=[];const newOut=new Set(),newBelow=new Set();let outY=null;
+  fig.panels.forEach((p,pi)=>{
+    const lo=(fo.legend||{})[pi]??p.legend_pos;
+    const want=lo?lo!=='none':p.has_legend;
+    if(!want)return;
+    if(belowSet.has(pi))return;
+    const ent=legendEntries(fig,pi,ST);if(!ent.length)return;
+    const title0=((fo.text||{})[pi+'.legend_title']??p.legend_title)||'';
+    const fac=LN.legendFactor!==false?factorLegend(ent,title0):null;
+    if(!fac&&(!lo||lo==='auto')&&LN.belowMin>0&&ent.length>=LN.belowMin){newBelow.add(pi);return}
+    const sig=ent.map(e=>e.name).join('|');
+    if(!lo&&shown.includes(sig))return;shown.push(sig);
+    const P=panelsOut[pi],Ls=T.legend,ch=capH(Ls),row=LN.legendRow,ins=LN.legendInset;
+    const title=p.legend_title&&!(fo.text&&(pi+'.legend_title') in fo.text)?p.legend_title:((fo.text||{})[pi+'.legend_title']??p.legend_title);
+    const rowsN=ent.length+(title?1:0);
+    const tw=Math.max(...ent.map(e=>textWidth(e.name,Ls)),title?textWidth(title,Ls)-KEY-LN.legendGap:0);
+    const gridIn=!fac&&LN.belowMin>0&&ent.length>=LN.belowMin;
+    const gIn=fac?factorCells(fac):gridIn?gridCells(ent,title,P.Rt-P.L-2*ins):null;
+    const bw=gIn?gIn.w:Math.max(...ent.map(kw))+LN.legendGap+tw,bh=gIn?(gIn.nr-1)*row+ch+2:(rowsN-1)*row+ch+2;
+    let pos=outSet.has(pi)?'out':lo&&lo!=='auto'?lo:'auto';
+    if(pos==='auto'){
+      let best=null;
+      for(const c of ['tl','tr','bl','br']){
+        const x0=c[1]==='l'?P.L+ins:P.Rt-ins-bw,y0=c[0]==='t'?P.Tp+ins:P.Bt-ins-bh;let cnt=0;
+        p.series.forEach((s,si)=>{if(ST[pi][si].hide)return;const d=s.data,stp=Math.max(1,Math.floor(d.length/400));for(let i=0;i<d.length;i+=stp){const x=P.X(d[i][0]),y=P.Y(d[i][1]);if(x>=x0-3&&x<=x0+bw+3&&y>=y0-3&&y<=y0+bh+3)cnt+=stp}
+          if(d.length>1)for(let i=1;i<d.length;i++){const xa=P.X(d[i-1][0]),xb=P.X(d[i][0]);if(!(isFinite(xa)&&isFinite(xb)))continue;for(let q=1;q<4;q++){const x=xa+(xb-xa)*q/4,y=P.Y(d[i-1][1])+(P.Y(d[i][1])-P.Y(d[i-1][1]))*q/4;if(x>=x0-3&&x<=x0+bw+3&&y>=y0-3&&y<=y0+bh+3)cnt++}}});
+        if(!best||cnt<best.cnt)best={c,cnt};
+      }
+      pos=best.c;
+      if(best.cnt>LN.legendCross&&LN.legendExc==='below')newBelow.add(pi);
+      else if(best.cnt>LN.legendCross){
+        const lw2=Math.max(LW,bw),pw=fitW(lw2).pw;
+        if(pw>=plotW0*LN.legendMinPlot)newOut.add(pi);else warn.push(`Panel ${pi+1} legend covers some data, but moving it outside would shrink the plots too much. Pick a corner or None for it below.`);
+      }
+    }
+    const xr=slack+cols*(A+plotW)+(cols-1)*gapE+outGap;
+    let oy=P.Tp;if(pos==='out'){if(outY!=null)oy=Math.max(oy,outY);outY=oy+bh+LN.legendRow}
+    const x0=pos==='out'?xr:pos[1]==='l'?P.L+ins:P.Rt-ins-bw,y0=pos==='out'?oy:pos[0]==='t'?P.Tp+ins:P.Bt-ins-bh;
+    if(gIn){gIn.cells.forEach(c=>{const yb=y0+ch+c.row*row,x=x0+c.x;if(c.title){items.push({k:'text',s:c.title,st:Ls,x,y:yb,a:'start'});return}
+      swatch(x,yb-ch/2,c.e);items.push({k:'text',s:c.e.name,st:Ls,x:x+kw(c.e)+LN.legendGap,y:yb,a:'start'})});return}
+    let yb=y0+ch;
+    if(title){items.push({k:'text',s:title,st:Ls,x:x0,y:yb,a:'start'});yb+=row}
+    for(const e of ent){
+      const ky=yb-ch/2;
+      swatch(x0,ky,e);
+      items.push({k:'text',s:e.name,st:Ls,x:x0+kw(e)+LN.legendGap,y:yb,a:'start'});
+      yb+=row;
+    }
+  });
+  if(newOut.size||newBelow.size)return layout(fig,[...outSet,...newOut],[...belowSet,...newBelow]);
+  if(below){const Ls=below.Ls,ch=capH(Ls);below.lines.forEach((ln,li)=>{const yb=bl(lastLine+1)+li*LN.legendRow;for(const it of ln){
+    if(it.title){items.push({k:'text',s:it.title,st:Ls,x:it.x,y:yb,a:'start'});continue}
+    const e=it.e,ky=yb-ch/2,x0=it.x;
+    swatch(x0,ky,e);
+    items.push({k:'text',s:e.name,st:Ls,x:x0+kw(e)+LN.legendGap,y:yb,a:'start'})}})}
+  // text -> paths
+  const out=items.map(it=>{if(it.k!=='text')return it;const tp=textPath(it.s,it.st,it.x,it.y,it.a,it.rot);return {k:'fill',path:tp.path,ink:it.ink||'black',tint:1}});
+  const res={W:G.width,H,items:out,warn,A,plotW,cols,rowsInfo,slack,gap:gapE};
+  const ib=inkBox(res);
+  if(ib.inL<-0.75)warn.push(`Ink runs ${fx(-ib.inL)} pt past the left column edge and would be cut off.`);
+  if(ib.inR<-0.75)warn.push(`Ink runs ${fx(-ib.inR)} pt past the right column edge and would be cut off.`);
+  return res;
+}
+
+const origSrc=id=>(window.ORIG&&window.ORIG[id])||('originals/'+id+'.'+((FIGS.find(f=>f.id===id)||{}).orig||'svg'));
+const origHTML=(f,z)=>`<div class="orig"><div class="mute" style="font-size:11px;margin:10px 0 4px">Original</div><img src="${origSrc(f.id)}" alt="Original figure" style="display:block;width:${Math.round(S.grid.width*z)}px"></div>`;
+/* ink extents: how far the printed ink sits from the column edges */
+function inkBox(Lr){
+  let l=Infinity,r=-Infinity;
+  const add=(x,c)=>{if(c){if(x<c.x)x=c.x;if(x>c.x+c.w)x=c.x+c.w}if(x<l)l=x;if(x>r)r=x};
+  for(const it of Lr.items){
+    if(it.k==='stroke'){const h=it.w/2;for(const sg of it.pts)for(const p of sg){add(p[0]-h,it.clip);add(p[0]+h,it.clip)}}
+    else if(it.k==='dot'){add(it.x-it.r,null);add(it.x+it.r,null)}
+    else if(it.k==='fill'){for(const c of it.path)for(let i=1;i<c.length;i+=2)add(c[i],null)}
+  }
+  return {l,r,inL:l,inR:Lr.W-r};
+}
+/* ============ SVG backend ============ */
+function svgOf(fig,zoom,overlay){
+  const Lr=layout(fig);const z=zoom;const P=[];let clipN=0;const clips=new Map();
+  const ptsD=segs=>segs.map(s=>'M'+s.map(p=>fx(p[0])+' '+fx(p[1])).join('L')).join('');
+  const defs=[];
+  for(const it of Lr.items){
+    let cl='';
+    if(it.clip){const k=[it.clip.x,it.clip.y,it.clip.w,it.clip.h].join();if(!clips.has(k)){const id='c'+fig.n+'_'+(clipN++);clips.set(k,id);defs.push(`<clipPath id="${id}"><rect x="${fx(it.clip.x)}" y="${fx(it.clip.y)}" width="${fx(it.clip.w)}" height="${fx(it.clip.h)}"/></clipPath>`)}cl=` clip-path="url(#${clips.get(k)})"`}
+    const col=screenColor(it.ink,it.tint);
+    if(it.k==='stroke'){if(!it.pts.length)continue;P.push(`<path d="${ptsD(it.pts)}${it.closed?'Z':''}" fill="none" stroke="${col}" stroke-width="${it.w}" stroke-linecap="${it.cap}" stroke-linejoin="${it.join}"${it.dash?` stroke-dasharray="${it.dash.join(' ')}"`:''}${cl}/>`)}
+    else if(it.k==='dot')P.push(`<circle cx="${fx(it.x)}" cy="${fx(it.y)}" r="${it.r}" fill="${col}"/>`);
+    else if(it.k==='fill'){const d=it.path.map(c=>c[0]+c.slice(1).map(fx).join(' ')).join('');if(d)P.push(`<path d="${d}" fill="${col}"/>`)}
+  }
+  let ov='';
+  if(overlay){
+    const G=S.grid;
+    if(VIEW.grid){let g='';for(let x=0;x<=G.width+0.01;x+=G.snap){const strong=Math.abs(x/G.unit-Math.round(x/G.unit))<1e-6;g+=`<path d="M${fx(x)} 0V${fx(Lr.H)}" stroke="${strong?'rgba(0,170,255,.35)':'rgba(0,170,255,.16)'}" stroke-width="${0.6/z}"/>`}ov+=g}
+    if(VIEW.base){let g='';for(let y=G.baseline-(S.layout.baseOff||0);y<=Lr.H+0.01;y+=G.baseline)g+=`<path d="M0 ${fx(y)}H${G.width}" stroke="rgba(255,0,120,.35)" stroke-width="${0.6/z}"/>`;ov+=g}
+    if(VIEW.box)ov+=`<rect x="0" y="0" width="${G.width}" height="${fx(Lr.H)}" fill="none" stroke="rgba(0,0,0,.45)" stroke-width="${0.6/z}" stroke-dasharray="${3/z} ${2/z}"/>`;
+    if(VIEW.box){const b=inkBox(Lr);for(const x of [b.l,b.r])ov+=`<path d="M${fx(x)} 0V${fx(Lr.H)}" stroke="rgba(255,120,0,.9)" stroke-width="${0.8/z}"/>`}
+  }
+  return {svg:`<svg xmlns="http://www.w3.org/2000/svg" width="${fx(Lr.W*z)}" height="${fx(Lr.H*z)}" viewBox="0 0 ${Lr.W} ${fx(Lr.H)}"><defs>${defs.join('')}</defs>${P.join('')}${ov?`<g pointer-events="none">${ov}</g>`:''}</svg>`,L:Lr};
+}
+
+/* ============ PDF backend (spot separations) ============ */
+function pdfName(s){let o='';for(const b of new TextEncoder().encode(s)){const c=String.fromCharCode(b);o+=(b>32&&b<127&&!'()<>[]{}/%#'.includes(c))?c:'#'+b.toString(16).padStart(2,'0').toUpperCase()}return o}
+function inkSepName(k){return (k.pantone||'').trim()||('Spot '+k.name)}
+function buildPDF(figs){
+  const objs=[];const add=s=>{objs.push(s);return objs.length};
+  const catalog=add(null),pages=add(null);
+  const used=new Set();const pageIds=[];
+  const contents=figs.map(fig=>{
+    const Lr=layout(fig);const H=Lr.H;const o=[];
+    o.push(`1 0 0 -1 0 ${fx(H)} cm`);
+    let curClip=null;
+    const n=v=>fx(v);
+    for(const it of Lr.items){
+      const ck=it.clip?[it.clip.x,it.clip.y,it.clip.w,it.clip.h].join():null;
+      if(ck!==curClip){if(curClip)o.push('Q');if(ck){o.push(`q ${n(it.clip.x)} ${n(it.clip.y)} ${n(it.clip.w)} ${n(it.clip.h)} re W n`)}curClip=ck}
+      used.add(it.ink);const cs='/CS_'+it.ink;
+      if(it.k==='stroke'){
+        if(!it.pts.length)continue;
+        o.push(`${cs} CS ${n(it.tint)} SCN ${n(it.w)} w ${it.cap==='round'?1:0} J ${it.join==='round'?1:0} j [${it.dash?it.dash.map(n).join(' '):''}] 0 d`);
+        for(const s of it.pts){o.push(s.map((p,i)=>`${n(p[0])} ${n(p[1])} ${i?'l':'m'}`).join(' '))}
+        o.push(it.closed?'h S':'S');
+      }else if(it.k==='dot'){
+        const k=0.5523*it.r,x=it.x,y=it.y,r=it.r;
+        o.push(`${cs} cs ${n(it.tint)} scn ${n(x+r)} ${n(y)} m ${n(x+r)} ${n(y+k)} ${n(x+k)} ${n(y+r)} ${n(x)} ${n(y+r)} c ${n(x-k)} ${n(y+r)} ${n(x-r)} ${n(y+k)} ${n(x-r)} ${n(y)} c ${n(x-r)} ${n(y-k)} ${n(x-k)} ${n(y-r)} ${n(x)} ${n(y-r)} c ${n(x+k)} ${n(y-r)} ${n(x+r)} ${n(y-k)} ${n(x+r)} ${n(y)} c f`);
+      }else if(it.k==='fill'){
+        if(!it.path.length)continue;
+        const d=it.path.map(c=>c[0]==='M'?`${n(c[1])} ${n(c[2])} m`:c[0]==='L'?`${n(c[1])} ${n(c[2])} l`:c[0]==='C'?`${n(c[1])} ${n(c[2])} ${n(c[3])} ${n(c[4])} ${n(c[5])} ${n(c[6])} c`:'h').join(' ');
+        o.push(`${cs} cs ${n(it.tint)} scn ${d} f`);
+      }
+    }
+    if(curClip)o.push('Q');
+    return {W:Lr.W,H,stream:o.join('\n')};
+  });
+  const csObj={};
+  for(const id of used){const k=inkById(id);const fn=add(`<< /FunctionType 2 /Domain [0 1] /C0 [0 0 0 0] /C1 [${k.cmyk.map(v=>fx(v/100)).join(' ')}] /N 1 >>`);csObj[id]=add(`[/Separation /${pdfName(inkSepName(k))} /DeviceCMYK ${fn} 0 R]`)}
+  const res=`<< /ColorSpace << ${[...used].map(id=>`/CS_${id} ${csObj[id]} 0 R`).join(' ')} >> >>`;
+  for(const c of contents){
+    const st=add(`<< /Length ${c.stream.length} >>\nstream\n${c.stream}\nendstream`);
+    pageIds.push(add(`<< /Type /Page /Parent ${pages} 0 R /MediaBox [0 0 ${fx(c.W)} ${fx(c.H)}] /TrimBox [0 0 ${fx(c.W)} ${fx(c.H)}] /Resources ${res} /Contents ${st} 0 R >>`));
+  }
+  objs[catalog-1]=`<< /Type /Catalog /Pages ${pages} 0 R >>`;
+  objs[pages-1]=`<< /Type /Pages /Kids [${pageIds.map(i=>i+' 0 R').join(' ')}] /Count ${pageIds.length} >>`;
+  const info=add(`<< /Producer (Line graph figures tool) /Title (${figs.length===1?figs[0].id:'Line graph figures'}) >>`);
+  let out='%PDF-1.6\n%âãÏÓ\n';const offs=[];
+  objs.forEach((o,i)=>{offs.push(out.length);out+=`${i+1} 0 obj\n${o}\nendobj\n`});
+  const xref=out.length;
+  out+=`xref\n0 ${objs.length+1}\n0000000000 65535 f \n`+offs.map(o=>String(o).padStart(10,'0')+' 00000 n \n').join('');
+  out+=`trailer\n<< /Size ${objs.length+1} /Root ${catalog} 0 R /Info ${info} 0 R >>\nstartxref\n${xref}\n%%EOF\n`;
+  const bytes=new Uint8Array(out.length);for(let i=0;i<out.length;i++)bytes[i]=out.charCodeAt(i)&255;
+  return bytes;
+}
+
+/* ============ downloads ============ */
+let DL=null;
+try{if(window.claude&&window.claude.use)window.claude.use('downloads').then(d=>{DL=d}).catch(()=>{})}catch(e){}
+async function download(name,data,type){
+  if(!DL){try{if(window.claude&&window.claude.use)DL=await window.claude.use('downloads')}catch(e){}}
+  if(DL){try{await DL.save({filename:name,data:new Blob([data],{type})});msg('Saved '+name)}catch(e){msg(e&&e.code==='declined'?'Save cancelled':'Could not save: '+(e&&e.message||e))}return}
+  try{const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([data],{type}));a.download=name;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},1000);msg('Saved '+name)}catch(e){msg('Downloads are not available here')}
+}
+const fname=f=>String(f.n).padStart(2,'0')+'-'+f.id;
+
+/* ============ UI ============ */
+const $=id=>document.getElementById(id);
+function curFig(){return FIGS.find(f=>f.id===VIEW.fig)}
+const TOOLQ={id:'__tool',checks:[
+ 'Text baselines sit 2.5 pt above each 14.25 pt grid line, so descenders such as the p in "Step" stay inside the figure frame. If baselines must sit exactly on the frame\'s grid lines, set Layout > Text baselines sit above grid lines by to 0.',
+ 'Until you enter a Pantone for an ink, the PDF names its separation "Spot Black", "Spot Blue" and so on. Plain "Black" or "Yellow" would print on the process plates.',
+ 'Series inks are assigned automatically: the baseline method in Black, reference lines in Silver dashed, and the others in your series order. Several runs of one family share an ink and are told apart by solid, dashed and dotted lines, or by tints when there are more than three. Every series can be changed on its figure page.',
+ 'Text is exported as outlines in GT America, in both the PDF and the SVG, so it matches the screen exactly but can\'t be retyped in Illustrator or Figma.'
+]};
+function qDone(f,i){return !!(((O[f.id]||{}).done||{})[i])}
+function checksHTML(f){if(!f.checks.length)return '';return `<table style="max-width:760px;margin:0 0 16px"><tr><th>To check</th><th style="width:90px">Confirmed</th></tr>${f.checks.map((c,i)=>`<tr><td style="${qDone(f,i)?'color:var(--mute)':''}">${esc(c)}</td><td><input type="checkbox" data-done="${esc(f.id)}.${i}"${qDone(f,i)?' checked':''}></td></tr>`).join('')}</table>`}
+function renderNav(){
+  const posts=[...new Set(FIGS.map(f=>f.post_title))];
+  const openQ=[TOOLQ,...FIGS].reduce((a,f)=>a+f.checks.filter((_,i)=>!qDone(f,i)).length,0);
+  $('nav').innerHTML=`<a href="#" data-f="" class="${VIEW.fig?'':'on'}"><span></span>All figures</a><a href="#open-questions" data-f="open-questions" class="${VIEW.fig==='open-questions'?'on':''}"><span></span>Open questions (${openQ})</a>`+posts.map(pt=>`<h4>${esc(pt)}</h4>`+FIGS.filter(f=>f.post_title===pt).map(f=>`<a href="#${esc(f.id)}" data-f="${esc(f.id)}" class="${VIEW.fig===f.id?'on':''}"><span>${f.n}</span>${esc(shortName(f))}</a>`).join('')).join('');
+}
+function shortName(f){const t=f.title||f.panels.map(p=>p.title).filter(Boolean).join(' / ')||(f.caption||'').split(/[.:]/)[0]||f.id;return t.length>44?t.slice(0,42)+'…':t}
+function renderMain(){
+  MISSING.clear();
+  const m=$('main');
+  const f=curFig();
+  if(VIEW.fig==='open-questions'){
+    m.innerHTML=`<div class="fig"><h2>Open questions</h2><p class="c">Things I guessed while rebuilding the data from the SVGs. Tick Confirmed once you have checked one; your ticks are saved in this browser and in the settings file.</p>`+`<h4 style="margin:18px 0 6px;font-weight:500">The tool</h4>${checksHTML(TOOLQ)}`+FIGS.filter(f=>f.checks.length).map(f=>`<h4 style="margin:18px 0 6px;font-weight:500"><a href="#${esc(f.id)}" data-f="${esc(f.id)}" style="color:inherit">${f.n}. ${esc(shortName(f))}</a></h4>${checksHTML(f)}`).join('')+'</div>';
+    return;
+  }
+  if(!f){
+    const z=+VIEW.zoom||1;
+    m.innerHTML=`<div class="cards" style="--cw:${Math.round(S.grid.width*z+30)}px">`+FIGS.map(f=>{const r=svgOf(f,z,true);return `<div class="card" data-f="${esc(f.id)}" tabindex="0">${r.svg}${VIEW.orig?origHTML(f,z):''}<div class="cap"><b>${f.n}</b><span>${esc(shortName(f))}</span>${f.checks.some((_,i)=>!qDone(f,i))?'<span style="color:#b3261e">to check</span>':''}<span style="margin-left:auto" class="mono">${(b=>`ink in ${fx(b.inL)} / ${fx(b.inR)} pt`)(inkBox(r.L))} · ${fx(r.L.H)} pt · ${Math.round(r.L.H/S.grid.baseline)} lines</span></div></div>`}).join('')+'</div>';
+  }else if(f.kind==='tokens'||f.kind==='diagram'){
+    const z=+VIEW.zoom||1;const zz=Math.max(z,2);const r=svgOf(f,zz,true);
+    m.innerHTML=`<div class="fig"><h2>${f.n}. ${esc(shortName(f))}</h2><p class="c">${esc(f.caption||'')}</p>${checksHTML(f)}
+      <div class="stage">${r.svg}</div>
+      <p class="mute mono" style="margin:8px 0">${fx(r.L.W)} × ${fx(r.L.H)} pt · ${Math.round(r.L.H/S.grid.baseline)} baselines · ${(b=>`ink starts ${fx(b.inL)} pt in from the left column edge and ends ${fx(b.inR)} pt in from the right`)(inkBox(r.L))}</p>${origHTML(f,zz)}
+      ${r.L.warn.concat(MISSING.size?[`No GT America glyph for: ${[...MISSING].join(' ')} (drawn as ?).`]:[]).map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
+      <div class="row" style="padding-left:0"><button id="f-reset">Reset this figure</button><span class="mute">Source: ${esc(f.source)}. ${f.kind==='tokens'?"Token shading is Red tints mapped from the original's colours. Sizes and spacing are under Token diagrams in the settings.":'Redrawn from the live web page in the book styles. Type sizes and inks follow the settings; positions are set in the figure data.'}</span></div></div>`;
+  }else if(f.kind==='tiles'){
+    const z=+VIEW.zoom||1;const zz=Math.max(z,2);const r=svgOf(f,zz,true);const fo=O[f.id]||{};
+    const inkOpts=sel=>S.inks.map(k=>`<option value="${k.id}"${k.id===sel?' selected':''}>${esc(k.name)}</option>`).join('');
+    m.innerHTML=`<div class="fig"><h2>${f.n}. ${esc(shortName(f))}</h2><p class="c">${esc(f.caption||'')}</p>
+      <div class="stage">${r.svg}</div>
+      <p class="mute mono" style="margin:8px 0">${fx(r.L.W)} × ${fx(r.L.H)} pt · ${Math.round(r.L.H/S.grid.baseline)} baselines · tiles ${fx(r.L.pitch-S.tiles.gap)} pt, gap ${fx(S.tiles.gap)} pt · ${(b=>`ink starts ${fx(b.inL)} pt in from the left column edge and ends ${fx(b.inR)} pt in from the right`)(inkBox(r.L))}</p>${origHTML(f,zz)}
+      ${r.L.warn.concat(MISSING.size?[`No GT America glyph for: ${[...MISSING].join(' ')} (drawn as ?). Edit the text below.`]:[]).map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
+      <table><tr><th>Original colour</th><th>Ink</th><th>Tint %</th></tr>
+      ${Object.entries(f.pal).map(([h,b])=>{const c=(fo.pal||{})[h]||b;return `<tr><td><span class="sw" style="background:${h}"></span> <span class="mono">${h}</span> → <span class="sw" style="background:${screenColor(c[0],c[1])}"></span></td><td><select data-tp="${h}.ink">${inkOpts(c[0])}</select></td><td><input type="number" min="5" max="100" step="5" data-tp="${h}.tint" value="${Math.round(c[1]*100)}" style="width:64px"></td></tr>`}).join('')}
+      </table>
+      <table><tr><th>Labels</th><th></th></tr>${f.texts.map((t,i)=>`<tr><td class="mono">${i+1}</td><td><input type="text" data-ft="t${i}" value="${esc((fo.text||{})['t'+i]??t.s)}"></td></tr>`).join('')}</table>
+      <div class="row" style="padding-left:0"><button id="f-reset">Reset this figure</button><span class="mute">Source: ${esc(f.source)}. Tiles in the original that faded by opacity are shown as tints of the mapped ink. Tile size and spacing are under Tile diagrams in the settings.</span></div></div>`;
+  }else{
+    const z=+VIEW.zoom||1;const zz=Math.max(z,2);
+    const r=svgOf(f,zz,true);
+    const ST=stylesFor(f);const fo=O[f.id]||{};
+    const inkOpts=sel=>S.inks.map(k=>`<option value="${k.id}"${k.id===sel?' selected':''}>${esc(k.name)}</option>`).join('');
+    const rowsN=r.L.rowsInfo.length;
+    m.innerHTML=`<div class="fig"><h2>${f.n}. ${esc(shortName(f))}</h2><p class="c">${esc(f.caption||'')}</p>${checksHTML(f)}
+      <div class="stage">${r.svg}</div>
+      <p class="mute mono" style="margin:8px 0">${fx(r.L.W)} × ${fx(r.L.H)} pt · ${Math.round(r.L.H/S.grid.baseline)} baselines · y-axis ${fx(r.L.A)} pt · plot ${fx(r.L.plotW)} pt · ${r.L.cols>1?`gap between panels ${fx(r.L.gap)} pt · `:''}slack left ${fx(r.L.slack)} pt · ${(b=>`ink starts ${fx(b.inL)} pt in from the left column edge and ends ${fx(b.inR)} pt in from the right`)(inkBox(r.L))}</p>${origHTML(f,zz)}
+      ${r.L.warn.concat(MISSING.size?[`No GT America glyph for: ${[...MISSING].join(' ')} (drawn as ?). Edit the text below.`]:[]).map(w=>`<div class="warn">${esc(w)}</div>`).join('')}
+      <table><tr><th>Figure</th><th></th></tr>
+      <tr><td>Panels across</td><td><select data-fo="cols" style="width:auto">${[1,2,3].map(c=>`<option${(fo.cols||r.L.cols)===c?' selected':''}>${c}</option>`).join('')}</select></td></tr>
+      ${Array.from({length:rowsN},(_,i)=>`<tr><td>Row ${i+1} plot height, in baselines</td><td><input type="number" min="3" max="40" step="1" data-fo="lines.${i}" value="${r.L.rowsInfo[i].h}" style="width:80px"></td></tr>`).join('')}
+      <tr><td>Figure title</td><td><input type="text" data-ft="-1.title" value="${esc(textFor(f,-1,'title')||'')}" placeholder="none"></td></tr>
+      </table>
+      ${f.panels.map((p,pi)=>`<table><tr><th colspan="2">Panel ${pi+1}</th><th>Ink</th><th>Tint %</th><th>Line</th><th>Width</th><th>Dots</th><th>Hide</th></tr>
+        <tr><td>Title</td><td colspan="7"><input type="text" data-ft="${pi}.title" value="${esc(textFor(f,pi,'title')||'')}"></td></tr>
+        <tr><td>X axis</td><td colspan="7"><input type="text" data-ft="${pi}.xlabel" value="${esc(textFor(f,pi,'xlabel')||'')}"></td></tr>
+        <tr><td>Y axis</td><td colspan="7"><input type="text" data-ft="${pi}.ylabel" value="${esc(textFor(f,pi,'ylabel')||'')}"></td></tr>
+        <tr><td>Legend</td><td colspan="7"><select data-fo="legend.${pi}" style="width:auto">${[['','Original'],['auto','Auto corner'],['tl','Top left'],['tr','Top right'],['bl','Bottom left'],['br','Bottom right'],['out','Outside right'],['below','Below figure'],['none','None']].map(([v,l])=>`<option value="${v}"${((fo.legend||{})[pi]||'')===v?' selected':''}>${l}</option>`).join('')}</select> ${p.legend_title!=null?`<span class="mute">title</span> <input type="text" data-ft="${pi}.legend_title" value="${esc((fo.text||{})[pi+'.legend_title']??p.legend_title??'')}" style="width:120px">`:''}</td></tr>
+        ${p.series.map((s,si)=>{const st=ST[pi][si];const k=pi+'_'+si;return `<tr><td><span class="sw" style="background:${screenColor(st.ink,st.tint)}"></span></td><td><input type="text" data-so="${k}.name" value="${esc(st.name)}" placeholder="(no legend entry)"></td>
+          <td><select data-so="${k}.ink">${inkOpts(st.ink)}</select></td>
+          <td><input type="number" min="5" max="100" step="5" data-so="${k}.tint" value="${Math.round(st.tint*100)}" style="width:64px"></td>
+          <td><select data-so="${k}.dash">${['solid','dash','dot'].map(d=>`<option${st.dash===d?' selected':''}>${d}</option>`).join('')}</select></td>
+          <td><input type="number" min="0.1" max="4" step="0.05" data-so="${k}.w" value="${st.w}" style="width:64px"></td>
+          <td><input type="checkbox" data-so="${k}.markers"${st.markers?' checked':''}${s.marker_data?'':' disabled'}></td>
+          <td><input type="checkbox" data-so="${k}.hide"${st.hide?' checked':''}></td></tr>`}).join('')}
+      </table>`).join('')}
+      <div class="row" style="padding-left:0"><button id="f-reset">Reset this figure</button><button id="f-csv">Data CSV</button><span class="mute">Source: ${esc(f.post_title)} · ${esc(f.source)}${f.note?' · '+esc(f.note):''}</span></div>
+      <p class="mute">Text supports ^{superscript} and _{subscript}. Tick and legend labels are GT America; characters GT America lacks show as a warning above.</p></div>`;
+  }
+}
+function settingsSchema(){
+  const wsel=p=>({p:p+'.w',l:'',t:'sel',o:WEIGHTS});
+  return [
+    ['Token diagrams',[
+      {p:'tokens.h',l:'Token height (pt)',t:'num',st:0.5},
+      {p:'tokens.padX',l:'Token side padding (pt)',t:'num',st:0.5},
+      {p:'tokens.gap',l:'Gap between tokens (pt)',t:'num',st:0.5},
+      {p:'tokens.indent',l:'Tokens start at (pt from left edge)',t:'num',st:3},
+      {p:'tokens.probGap',l:'Token to probability baseline (pt)',t:'num',st:0.5},
+      {p:'tokens.guideGap',l:'Probabilities to guide line (pt)',t:'num',st:0.5},
+      {p:'tokens.boxPad',l:'Reward box padding (pt)',t:'num',st:0.5},
+      {p:'tokens.minTint',l:'Lightest highlight tint (lighter = none)',t:'num',st:0.01},
+      {p:'tokens.maxTint',l:'Darkest highlight tint',t:'num',st:0.05},
+      {p:'tokens.hlTop',l:'Highlight above cap height (pt)',t:'num',st:0.25},
+      {p:'tokens.hlBottom',l:'Highlight below baseline (pt)',t:'num',st:0.25},
+      {p:'tokens.paraGap',l:'Blank baselines between paragraphs (KL text)',t:'num',st:1},
+    ]],
+    ['Tile diagrams',[
+      {p:'tiles.pitch',l:'Tile pitch: tile plus gap (pt)',t:'num',st:1},
+      {p:'tiles.arrowSideGap',l:'Side arrow to label (pt)',t:'num',st:0.5},
+      {p:'tiles.arrowUnderLabel',l:'Label row to arrow below (pt)',t:'num',st:0.5},
+      {p:'tiles.autoFit',l:'Shrink figures wider than the column',t:'chk'},
+      {p:'tiles.uniform',l:'Same tile size in every diagram (largest that fits all)',t:'chk'},
+      {p:'tiles.gap',l:'Gap between tiles (pt)',t:'num',st:0.25},
+      {p:'tiles.lineW',l:'Bracket and arrow weight (pt)',t:'num',st:0.05},
+      {p:'tiles.arrowHead',l:'Arrowhead length (pt)',t:'num',st:0.5},
+      {p:'tiles.guideOff',l:'Guide line distance from tiles (pt)',t:'num',st:1},
+      {p:'tiles.labelGap',l:'Guide label distance from guide (pt)',t:'num',st:0.5},
+      {p:'tiles.arrowOff',l:'Arrow distance from tiles (pt)',t:'num',st:1},
+      {p:'tiles.arrowLabelGap',l:'Arrow to label baseline (pt)',t:'num',st:0.5},
+      {p:'tiles.alignLeft',l:'Placement',t:'sel',o:['center','grid','ink']},
+    ]],
+    ['Grid',[
+      {p:'grid.width',l:'Column width (pt)',t:'num',st:1},
+      {p:'grid.unit',l:'Grid unit (pt)',t:'num',st:0.5},
+      {p:'grid.snap',l:'Horizontal snap (pt)',t:'sel',o:[6,3],num:1},
+      {p:'grid.baseline',l:'Baseline grid (pt)',t:'num',st:0.25},
+    ]],
+    ['Layout',[
+      {p:'layout.p1',l:'One up: units for y-axis + plot',t:'num',st:1},
+      {p:'layout.p2',l:'Two up: units per panel',t:'num',st:1},
+      {p:'layout.p3',l:'Three up: units per panel',t:'num',st:1},
+      {p:'layout.edges',l:'Column edges',t:'sel',o:['flush','flushgrid','grid']},
+      {p:'layout.gap',l:'Gap between panels, minimum (pt)',t:'num',st:3},
+      {p:'layout.plotSnap',l:'Plot widths in whole snap units (flush)',t:'chk'},
+      {p:'layout.yTitleGap',l:'Y-axis title to tick labels (pt)',t:'num',st:0.25},
+      {p:'layout.right',l:'Right margin, grid mode (pt)',t:'num',st:3},
+      {p:'layout.yFixed',l:'Y-axis fixed part (pt)',t:'num',st:0.5},
+      {p:'layout.tickLen',l:'Major tick (pt)',t:'num',st:0.5},
+      {p:'layout.minorLen',l:'Minor log tick (pt)',t:'num',st:0.25},
+      {p:'layout.tickGap',l:'Tick to label (pt)',t:'num',st:0.5},
+      {p:'layout.titleToPlot',l:'Panel title baseline to plot (pt)',t:'num',st:0.5},
+      {p:'layout.tickBase',l:'Plot to x tick baseline (pt)',t:'num',st:0.5},
+      {p:'layout.rowGap',l:'Blank baselines between rows',t:'num',st:1},
+      {p:'layout.extraBelow',l:'Extra baselines below figure',t:'num',st:1},
+      {p:'layout.baseOff',l:'Text baselines sit above grid lines by (pt)',t:'num',st:0.25},
+      {p:'layout.titleAlign',l:'Panel title centred over',t:'sel',o:['plot','panel']},
+    ]],
+    ['Type',[
+      ...[['fig','Figure title'],['panel','Panel title'],['axis','Axis title'],['tick','Tick label'],['legend','Legend']].map(([k,l])=>({p:'type.'+k,l,t:'type'})),
+      {p:'type.tracking',l:'Tracking (1/1000 em)',t:'num',st:5},
+      {p:'type.supScale',l:'Super/subscript size',t:'num',st:0.05},
+      {p:'type.showFigTitle',l:'Show figure titles',t:'chk'},
+    ]],
+    ['Lines',[
+      {p:'lines.frame',l:'Frame and ticks',t:'sel',o:['silver','black']},
+      {p:'lines.silverW',l:'Silver frame width (pt)',t:'num',st:0.05},
+      {p:'lines.blackW',l:'Black frame width (pt)',t:'num',st:0.05},
+      {p:'lines.seriesW',l:'Series width (pt)',t:'num',st:0.05},
+      {p:'lines.baseW',l:'Baseline method width (pt)',t:'num',st:0.05},
+      {p:'lines.refW',l:'Reference line width (pt)',t:'num',st:0.05},
+      {p:'lines.dash',l:'Dashed pattern (pt)',t:'txt'},
+      {p:'lines.dot',l:'Dotted pattern (pt)',t:'txt'},
+      {p:'lines.marker',l:'Dot diameter (pt)',t:'num',st:0.25},
+      {p:'lines.belowMin',l:'Legends with this many entries go below (0 = off)',t:'num',st:1},
+      {p:'lines.belowRows',l:'Legend below: rows',t:'num',st:1},
+      {p:'lines.belowColU',l:'Legend below: column width (grid units, minimum)',t:'num',st:1},
+      {p:'lines.belowGapU',l:'Legend below: gap between columns (grid units)',t:'num',st:0.5},
+      {p:'lines.legendFactor',l:'Split "A, B" legends into a colour key and a line-style key',t:'chk'},
+      {p:'lines.legendSwatch',l:'Legend swatch',t:'sel',o:['circle','line']},
+      {p:'lines.legendDot',l:'Legend circle diameter (pt)',t:'num',st:0.25},
+      {p:'lines.legendKey',l:'Legend line length (pt)',t:'num',st:0.5},
+      {p:'lines.legendGap',l:'Key to legend text (pt)',t:'num',st:0.5},
+      {p:'lines.legendRow',l:'Legend row step (pt)',t:'num',st:0.25},
+      {p:'lines.legendInset',l:'Legend inset (pt)',t:'num',st:0.5},
+      {p:'lines.manyMode',l:'Families of 4+ lines',t:'sel',o:['spectrum','tints']},
+      {p:'lines.legendAutoLines',l:'Line samples in legends with dashed lines',t:'chk'},{p:'lines.rampInks',l:'Spectrum inks, in order (ink ids)',t:'txt'},
+      {p:'lines.legendExc',l:'A legend that covers data moves',t:'sel',o:['below','out']},
+      {p:'lines.legendCross',l:'Move the legend when it covers more than (points)',t:'num',st:1},
+      {p:'lines.legendOutGap',l:'Plot to outside legend (pt)',t:'num',st:3},
+      {p:'lines.legendMinPlot',l:'Smallest plot width with outside legend (share of normal)',t:'num',st:0.05},
+      {p:'lines.gridlines',l:'Gridlines',t:'chk'},
+    ]],
+  ];
+}
+function renderSide(){
+  const ctl=it=>{
+    const v=get(S,it.p);
+    if(it.t==='num')return `<input type="number" step="${it.st||0.25}" data-s="${it.p}" value="${v}">`;
+    if(it.t==='txt')return `<input type="text" data-s="${it.p}" value="${esc(v)}">`;
+    if(it.t==='chk')return `<input type="checkbox" data-s="${it.p}"${v?' checked':''}>`;
+    if(it.t==='sel')return `<select data-s="${it.p}"${it.num?' data-num="1"':''}>${it.o.map(o=>`<option${String(o)===String(v)?' selected':''}>${o}</option>`).join('')}</select>`;
+    if(it.t==='type')return `<div style="display:flex;gap:4px"><select data-s="${it.p}.w">${WEIGHTS.map(w=>`<option${w===v.w?' selected':''}>${w}</option>`).join('')}</select><input type="number" step="0.25" data-s="${it.p}.size" value="${v.size}" style="width:70px"></div>`;
+  };
+  const open=LS.get('lgt.open.v1',{Inks:true});
+  const sec=(name,body)=>`<details data-sec="${name}"${open[name]?' open':''}><summary>${name}</summary>${body}</details>`;
+  let h=settingsSchema().map(([name,rows])=>sec(name,`<table>${rows.map(it=>`<tr><td>${it.l}</td><td>${ctl(it)}</td></tr>`).join('')}</table>`)).join('');
+  h+=sec('Inks',`<table><tr><th style="padding-left:16px">Ink</th><th>Screen</th><th>Pantone (spot name)</th></tr>${S.inks.map((k,i)=>`<tr><td style="padding-left:16px">${esc(k.name)}</td><td><input type="color" data-ink="${i}.hex" value="${k.hex}"></td><td><input type="text" data-ink="${i}.pantone" value="${esc(k.pantone)}" placeholder="Not set"></td></tr><tr><td></td><td colspan="2"><div style="display:flex;gap:3px;align-items:center"><span class="mute" style="font-size:11px">CMYK</span>${k.cmyk.map((v,j)=>`<input type="number" min="0" max="100" step="1" data-ink="${i}.cmyk.${j}" value="${v}" style="width:50px">`).join('')}</div></td></tr>`).join('')}</table>
+    <table><tr><th style="padding-left:16px">Role</th><th>Ink</th></tr>${S.order.map((id,i)=>`<tr><td style="padding-left:16px">Series ${i+1}</td><td><select data-ord="${i}">${S.inks.map(k=>`<option value="${k.id}"${k.id===id?' selected':''}>${esc(k.name)}</option>`).join('')}</select></td></tr>`).join('')}
+    <tr><td style="padding-left:16px">Baseline method</td><td><select data-role="baseline">${S.inks.map(k=>`<option value="${k.id}"${k.id===S.roles.baseline?' selected':''}>${esc(k.name)}</option>`).join('')}</select></td></tr>
+    <tr><td style="padding-left:16px">Reference lines</td><td><select data-role="ref">${S.inks.map(k=>`<option value="${k.id}"${k.id===S.roles.ref?' selected':''}>${esc(k.name)}</option>`).join('')}</select></td></tr></table>
+    <div class="row"><button id="ord-add">Add series slot</button><button id="ord-rm">Remove last</button></div>
+    <p class="mute" style="padding:0 16px">The PDF names each separation with the Pantone you enter, or "Spot Black", "Spot Blue" and so on if blank. These names never clash with the process plates. CMYK is only the fallback a viewer shows on screen.</p>`);
+  const pre=LS.get('lgt.presets.v1',{});
+  h+=sec('Presets',`<table>${Object.keys(PRESETS_BUILTIN).map(n=>`<tr><td>${esc(n)}</td><td style="text-align:right"><button data-pb="${esc(n)}">Apply</button></td></tr>`).join('')}${Object.keys(pre).map(n=>`<tr><td>${esc(n)}</td><td style="text-align:right;white-space:nowrap"><button data-pu="${esc(n)}">Load</button> <button data-pd="${esc(n)}">Delete</button></td></tr>`).join('')}</table>
+    <div class="row"><input type="text" id="pre-name" placeholder="Preset name" style="flex:1"><button id="pre-save">Save current</button></div>
+    <div class="row"><button id="pre-exp">Export settings file</button><label class="ck"><input type="file" id="pre-imp" accept=".json,application/json" style="width:160px"></label></div>
+    <div class="row"><button id="pre-def">Reset all settings to default</button></div>
+    <p class="mute" style="padding:0 16px">Presets hold the settings on this panel. Per-figure edits (inks, line styles, text) are kept separately and go with the settings file.</p>`);
+  $('side').innerHTML=h;
+}
+function refresh(full){
+  save();renderMain();if(full)renderSide();renderNav();
+  $('fr-silver').classList.toggle('on',S.lines.frame==='silver');$('fr-black').classList.toggle('on',S.lines.frame==='black');
+  $('ov-grid').checked=VIEW.grid;$('ov-base').checked=VIEW.base;$('ov-box').checked=VIEW.box;$('ov-orig').checked=!!VIEW.orig;$('zoom').value=String(VIEW.zoom);
+}
+let raf=0;function soon(full){cancelAnimationFrame(raf);raf=requestAnimationFrame(()=>refresh(full))}
+function go(id){VIEW.fig=id||null;try{history.replaceState(null,'',id?'#'+id:location.pathname+location.search)}catch(e){location.hash=id||''}refresh(false);$('main').scrollTop=0}
+
+function bind(){
+  document.addEventListener('click',e=>{
+    const a=e.target.closest('[data-f]');
+    if(a&&(a.closest('nav')||a.classList.contains('card')||a.tagName==='A')){e.preventDefault();go(a.dataset.f);return}
+    const t=e.target;
+    if(t.id==='b-all')go(null);
+    if(t.id==='b-prev'||t.id==='b-next'){const i=FIGS.findIndex(f=>f.id===VIEW.fig);const j=i<0?0:(i+(t.id==='b-next'?1:-1)+FIGS.length)%FIGS.length;go(FIGS[j].id)}
+    if(t.id==='fr-silver'||t.id==='fr-black'){snap();S.lines.frame=t.id==='fr-silver'?'silver':'black';refresh(true)}
+    if(t.id==='b-undo')undo();if(t.id==='b-redo')doRedo();
+    if(t.id==='x-pdf'){const f=curFig();if(!f){msg('Open a figure first, or use PDF, all figures');return}download(fname(f)+'.pdf',buildPDF([f]),'application/pdf')}
+    if(t.id==='x-pdfall')download('line-graphs-all.pdf',buildPDF(FIGS),'application/pdf');
+    if(t.id==='x-svg'){const f=curFig();if(!f){msg('Open a figure first');return}download(fname(f)+'.svg',svgOf(f,1,false).svg,'image/svg+xml')}
+    if(t.id==='f-reset'){snap();delete O[VIEW.fig];refresh(false)}
+    if(t.id==='f-csv'){const f=curFig();const rows=['panel,panel_title,series,x,y'];f.panels.forEach((p,pi)=>p.series.forEach((s,si)=>s.data.forEach(([x,y])=>rows.push([pi+1,JSON.stringify(p.title||''),JSON.stringify(s.name||'series '+(si+1)),x,y].join(',')))));download(fname(f)+'.csv',rows.join('\n'),'text/csv')}
+    if(t.id==='ord-add'){snap();S.order.push(S.inks[1].id);refresh(true)}
+    if(t.id==='ord-rm'&&S.order.length>1){snap();S.order.pop();refresh(true)}
+    if(t.dataset.pb){snap();PRESETS_BUILTIN[t.dataset.pb](S);refresh(true);msg('Applied '+t.dataset.pb)}
+    if(t.dataset.pu){snap();const pre=LS.get('lgt.presets.v1',{});S=deepMerge(clone(DEF),pre[t.dataset.pu]);refresh(true);msg('Loaded '+t.dataset.pu)}
+    if(t.dataset.pd){const pre=LS.get('lgt.presets.v1',{});delete pre[t.dataset.pd];LS.set('lgt.presets.v1',pre);refresh(true)}
+    if(t.id==='pre-save'){const n=$('pre-name').value.trim();if(!n){msg('Name the preset first');return}const pre=LS.get('lgt.presets.v1',{});pre[n]=clone(S);LS.set('lgt.presets.v1',pre);refresh(true);msg('Saved preset '+n)}
+    if(t.id==='pre-exp')download('line-graph-settings.json',JSON.stringify({version:1,settings:S,figures:O,presets:LS.get('lgt.presets.v1',{})},null,1),'application/json');
+    if(t.id==='pre-def'){snap();S=clone(DEF);refresh(true);msg('Settings reset. Undo brings them back.')}
+  });
+  document.addEventListener('keydown',e=>{
+    if(e.key==='Enter'&&e.target.classList&&e.target.classList.contains('card')){go(e.target.dataset.f)}
+    if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'&&!/INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName)){e.preventDefault();e.shiftKey?doRedo():undo()}
+  });
+  let snapped=null;
+  const onChange=e=>{
+    const t=e.target;
+    if(t.id==='zoom'){VIEW.zoom=+t.value;refresh(false);return}
+    if(t.id==='ov-grid'||t.id==='ov-base'||t.id==='ov-box'||t.id==='ov-orig'){VIEW[{'ov-grid':'grid','ov-base':'base','ov-box':'box','ov-orig':'orig'}[t.id]]=t.checked;refresh(false);return}
+    if(t.id==='pre-imp'){const f=t.files[0];if(!f)return;f.text().then(txt=>{try{const j=JSON.parse(txt);snap();if(j.settings)S=deepMerge(clone(DEF),j.settings);if(j.figures)O=j.figures;if(j.presets)LS.set('lgt.presets.v1',j.presets);refresh(true);msg('Settings imported')}catch(err){msg('That file is not a settings file')}});return}
+    if(t.dataset.done!=null){const [id,i]=t.dataset.done.split('.');snap();const fo=figO(id);fo.done=fo.done||{};fo.done[i]=t.checked;refresh(false);return}
+    const key=t.dataset.s||t.dataset.ink||t.dataset.ord||t.dataset.role||t.dataset.fo||t.dataset.ft||t.dataset.so||t.dataset.tp;
+    if(key==null)return;
+    if(e.type==='input'&&(t.type==='checkbox'||t.tagName==='SELECT'))return;
+    if(snapped!==t){snap();snapped=t;setTimeout(()=>{snapped=null},1200)}
+    const num=t.type==='number'?parseFloat(t.value):null;
+    if(t.type==='number'&&!isFinite(num))return;
+    if(t.dataset.s!=null){setp(S,t.dataset.s,t.type==='checkbox'?t.checked:t.type==='number'?num:(t.dataset.num?+t.value:t.value));soon(false);return}
+    if(t.dataset.ink!=null){const [i,...rest]=t.dataset.ink.split('.');let o=S.inks[+i];if(rest[0]==='cmyk')o.cmyk[+rest[1]]=num;else o[rest[0]]=t.value;soon(false);return}
+    if(t.dataset.ord!=null){S.order[+t.dataset.ord]=t.value;soon(false);return}
+    if(t.dataset.role!=null){S.roles[t.dataset.role]=t.value;soon(false);return}
+    const f=curFig();if(!f)return;const fo=figO(f.id);
+    if(t.dataset.fo!=null){const [a,b]=t.dataset.fo.split('.');if(b==null){fo[a]=+t.value}else{fo[a]=fo[a]||{};if(t.value===''||t.value==null)delete fo[a][b];else fo[a][b]=a==='lines'?num:t.value}soon(false);return}
+    if(t.dataset.ft!=null){fo.text=fo.text||{};fo.text[t.dataset.ft]=t.value;soon(false);return}
+    if(t.dataset.tp!=null){const [h,prop]=t.dataset.tp.split('.');fo.pal=fo.pal||{};const c=fo.pal[h]=fo.pal[h]||[...(f.pal[h]||['black',1])];if(prop==='ink')c[0]=t.value;else c[1]=num/100;soon(false);return}
+    if(t.dataset.so!=null){const [k,prop]=t.dataset.so.split('.');fo.series=fo.series||{};const s=fo.series[k]=fo.series[k]||{};s[prop]=t.type==='checkbox'?t.checked:prop==='tint'?num/100:prop==='w'?num:t.value;soon(false);return}
+  };
+  document.addEventListener('change',e=>{onChange(e);if(e.target.closest('aside'))soon(false)});
+  document.addEventListener('input',e=>{if(e.target.type==='text'||e.target.type==='number'||e.target.type==='color')onChange(e)});
+  $('side').addEventListener('toggle',e=>{const d=e.target;if(d.dataset&&d.dataset.sec){const o=LS.get('lgt.open.v1',{});o[d.dataset.sec]=d.open;LS.set('lgt.open.v1',o)}},true);
+  window.addEventListener('hashchange',()=>{const h=decodeURIComponent(location.hash.slice(1));if(h!==(VIEW.fig||''))go(h==='open-questions'||FIGS.some(f=>f.id===h)?h:null)});
+}
+function undo(){if(!hist.length){msg('Nothing to undo');return}redo.push(JSON.stringify({S,O}));const j=JSON.parse(hist.pop());S=j.S;O=j.O;refresh(true)}
+function doRedo(){if(!redo.length)return;hist.push(JSON.stringify({S,O}));const j=JSON.parse(redo.pop());S=j.S;O=j.O;refresh(true)}
+
+async function loadJSON(id,url){const el=document.getElementById(id);if(el)return JSON.parse(el.textContent);const r=await fetch(url);if(!r.ok)throw new Error(url+' '+r.status);return r.json()}
+window.LGT={inkBox,layout,buildPDF:f=>buildPDF(f),figs:()=>FIGS,svgOf:(f,z)=>svgOf(f,z,false)};
+(async()=>{
+  try{
+    [FIGS,GLY]=await Promise.all([loadJSON('data-figures','figures.json'),loadJSON('data-glyphs','glyphs.json')]);
+  }catch(e){$('main').innerHTML='<p style="padding:24px">Could not load the figure data: '+esc(e.message)+'</p>';return}
+  const h=decodeURIComponent(location.hash.slice(1));
+  if(h&&(h==='open-questions'||FIGS.some(f=>f.id===h)))VIEW.fig=h;else if(VIEW.fig&&VIEW.fig!=='open-questions'&&!FIGS.some(f=>f.id===VIEW.fig))VIEW.fig=null;
+  bind();
+  try{await document.fonts.ready}catch(e){}
+  refresh(true);
+})();
+}
+</script>
+</body>
+</html>
